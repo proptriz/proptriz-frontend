@@ -158,7 +158,7 @@ export default function AdminPropertiesPage() {
         message={<>“{toDelete?.title}” by @{toDelete?.username} is removed for good, with its images, reviews and enquiry records. To hide it instead, set its status to Unavailable.</>}
         confirmLabel="Delete for good"
         danger
-        reasonLabel="Reason (kept in the audit log)"
+        reasonLabel="Reason (sent to the owner and kept in the audit log)"
         busy={busy}
         onCancel={() => setToDelete(null)}
         onConfirm={doDelete}
@@ -166,7 +166,7 @@ export default function AdminPropertiesPage() {
       <ConfirmDialog
         open={confirmExpire}
         title="Expire stale listings?"
-        message="Every listing still marked available after its expiry date is set to Expired (up to 1,000 per run). Owners can relist them."
+        message="Every listing still marked available after its expiry date is set to Expired (up to 1,000 per run), and each owner is told, with a link to renew. This also runs by itself every hour."
         confirmLabel="Expire them"
         busy={busy}
         onCancel={() => setConfirmExpire(false)}

@@ -47,6 +47,17 @@ export type SavedSearchPatch = Partial<Pick<SavedSearchInput, "name" | "frequenc
 
 export const MAX_KEYWORDS = 5;
 
+/** Feature name for "Want more saved searches? Tell us". */
+export const MORE_SAVED_SEARCHES = "more_saved_searches";
+
+/** How many searches a person has against their own limit. Above it is allowed (older searches are kept). */
+export const searchUsage = (used: number, limit: number) => ({
+  used,
+  limit,
+  atLimit: used >= limit,
+  overLimit: used > limit,
+});
+
 /** Split the free-text keyword box into the words the server accepts (max 5, each 2–30 chars). */
 export const keywordsFromText = (text: string): string[] => {
   const seen = new Set<string>();
@@ -107,6 +118,10 @@ export const savedSearchApi = {
   remove: async (id: string): Promise<void> => {
     await axiosClient.delete(`/alerts/searches/${id}`);
   },
+  /** "I would use this". Safe to call twice. */
+  registerInterest: async (feature: string): Promise<void> => {
+    await axiosClient.post("/alerts/interest", { feature });
+  },
 };
 
 /** Status of a failed call, for picking the right message. */
@@ -115,3 +130,9 @@ export const savedSearchErrorStatus = (error: unknown): number | undefined =>
 
 export const savedSearchErrorMessage = (error: unknown): string =>
   (error as { response?: { data?: { message?: string } } })?.response?.data?.message ?? "";
+
+/** The limit the server sent with a 409, when it did. */
+export const savedSearchErrorLimit = (error: unknown): number | undefined => {
+  const limit = (error as { response?: { data?: { limit?: unknown } } })?.response?.data?.limit;
+  return typeof limit === "number" ? limit : undefined;
+};

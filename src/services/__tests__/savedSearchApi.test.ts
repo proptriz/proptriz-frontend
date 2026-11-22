@@ -45,3 +45,21 @@ describe('searchInputFromFilter', () => {
     expect(out).not.toHaveProperty('postcode');
   });
 });
+
+describe('searchUsage', () => {
+  const { searchUsage } = jest.requireActual('../savedSearchApi');
+  it('is at the limit with 3 of 3, and over it with 7 of 3 (older searches are kept)', () => {
+    expect(searchUsage(2, 3)).toEqual({ used: 2, limit: 3, atLimit: false, overLimit: false });
+    expect(searchUsage(3, 3)).toEqual({ used: 3, limit: 3, atLimit: true, overLimit: false });
+    expect(searchUsage(7, 3)).toEqual({ used: 7, limit: 3, atLimit: true, overLimit: true });
+  });
+});
+
+describe('savedSearchErrorLimit', () => {
+  const { savedSearchErrorLimit } = jest.requireActual('../savedSearchApi');
+  it('reads the limit the server sends with a 409', () => {
+    expect(savedSearchErrorLimit({ response: { status: 409, data: { limit: 3 } } })).toBe(3);
+    expect(savedSearchErrorLimit({ response: { status: 409, data: {} } })).toBeUndefined();
+    expect(savedSearchErrorLimit(new Error('network'))).toBeUndefined();
+  });
+});

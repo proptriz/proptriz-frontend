@@ -69,6 +69,10 @@ export interface AdminJob {
 
 export interface AdminSystem {
   jobs: { healthy: boolean; items: AdminJob[] };
+  /** When the scheduler tick last ran (Cloudflare, the lazy sweep or "Run all due now"). */
+  lastTickAt?: string | null;
+  /** No tick for 15 minutes. */
+  tickStale?: boolean;
   postcode: {
     nigeriaListings: number; withPostcode: number; verified: number;
     usage14d: { day: string; kind: string; upstream: number; cacheHits: number; staleServed: number; failures: number }[];
@@ -127,4 +131,11 @@ export interface AdminLandmarkRow {
 export interface AdminAuditRow {
   _id: string; admin: string; admin_name: string; action: string;
   target_type: string; target_id?: string; details?: Record<string, unknown>; createdAt: string;
+}
+
+export interface AdminTickSummary {
+  startedAt: string;
+  durationMs: number;
+  budgetMs: number;
+  jobs: { name: string; status: "ok" | "failed" | "timeout" | "skipped"; reason?: string; error?: string; durationMs?: number }[];
 }

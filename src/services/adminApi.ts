@@ -4,6 +4,7 @@ import {
   AdminAuditRow, AdminBreakdowns, AdminLandmarkRow, AdminLeaderboards, AdminNotificationStats,
   AdminOverview, AdminPropertyRow, AdminReviewRow, AdminSystem, AdminTimeseries, AdminUserDetail,
   AdminUserRow, Paged, SeriesMetric,
+  AdminTickSummary,
 } from "@/types/admin";
 
 type Query = Record<string, string | number | boolean | undefined>;
@@ -54,6 +55,8 @@ export const adminApi = {
   broadcast: (msg: { title: string; body: string; path?: string }) =>
     axiosClient.post("/admin/notifications/broadcast", msg, { timeout: 60000 }).then((r) => r.data),
   runJob: (name: string) => axiosClient.post(`/admin/jobs/${name}/run`, undefined, { timeout: 60000 }).then((r) => r.data),
+  /** Runs every job that is due now, like the scheduler does. */
+  runDueJobs: () => axiosClient.post<AdminTickSummary>("/admin/jobs/tick", undefined, { timeout: 60000 }).then((r) => r.data),
   audit: (q: Query) => get<Paged<AdminAuditRow>>("/admin/audit", q),
 };
 

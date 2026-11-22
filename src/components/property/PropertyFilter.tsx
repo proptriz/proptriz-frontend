@@ -6,6 +6,8 @@ import { AFRICA_COUNTRY_CODES, CategoryEnum, PlaceFilter, PropertyFilterPayload 
 import { useLanguage } from "@/i18n/LanguageContext";
 import { interpolate } from "@/i18n/translations";
 import FilterPlacePicker, { placeTitle } from "./FilterPlacePicker";
+import SaveSearchPanel from "./SaveSearchPanel";
+import { searchInputFromFilter } from "@/services/savedSearchApi";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -541,6 +543,20 @@ const PropertyFilter: React.FC<FilterProps> = ({
           💡 {t("filter_keywords_hint")}
         </p>
       </div>
+
+      {/* ── Save this search ─────────────────────────────────────────────────── */}
+      <SaveSearchPanel
+        input={searchInputFromFilter({
+          place,
+          listedFor: filters.listedFor,
+          propertyType: filters.propertyType,
+          priceMin: filters.price[0],
+          priceMax: filters.price[1],
+          priceCeiling: PRICE_MAX,
+          description: filters.description,
+        })}
+        pinOnly={!place && !!locationResult}
+      />
 
       {/* ── Sticky actions ───────────────────────────────────────────────────── */}
       <div className="sticky bottom-0 bg-white pt-3 border-t border-[#f3f4f6] flex gap-2.5 -mx-5 px-5 pb-1">

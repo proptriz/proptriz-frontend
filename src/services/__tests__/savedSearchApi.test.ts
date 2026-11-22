@@ -1,0 +1,47 @@
+import { keywordsFromText, searchInputFromFilter } from '../savedSearchApi';
+
+jest.mock('@/config/client', () => ({ __esModule: true, default: {} }));
+
+const base = {
+  place: null,
+  listedFor: 'all' as const,
+  propertyType: 'house',
+  priceMin: 0,
+  priceMax: 900_000_000_000,
+  priceCeiling: 900_000_000_000,
+  description: '',
+};
+
+describe('keywordsFromText', () => {
+  it('splits on spaces and commas, lowercases and dedupes', () => {
+    expect(keywordsFromText('Pool, pool  Gym;BQ')).toEqual(['pool', 'gym', 'bq']);
+  });
+  it('drops words outside 2–30 characters and caps at five', () => {
+    expect(keywordsFromText('a ' + 'x'.repeat(31) + ' one two three four five six')).toEqual(['one', 'two', 'three', 'four', 'five']);
+  });
+});
+
+describe('searchInputFromFilter', () => {
+  it('leaves out anything left at its default', () => {
+    expect(searchInputFromFilter(base)).toEqual({ category: 'house' });
+  });
+  it('maps listing type, price range and keywords', () => {
+    expect(
+      searchInputFromFilter({ ...base, listedFor: 'rent', priceMin: 500_000, priceMax: 2_000_000, priceCeiling: 1_000_000_000, description: 'pool gym' }),
+    ).toEqual({ category: 'house', listed_for: 'rent', min_price: 500_000, max_price: 2_000_000, keywords: ['pool', 'gym'] });
+  });
+  it('maps a postcode place', () => {
+    expect(
+      searchInputFromFilter({ ...base, place: { kind: 'postcode', code: 'LA-11', tier: 'district', label: 'Lekki', country: 'NG' } }),
+    ).toMatchObject({ postcode: 'LA-11', location_label: 'Lekki' });
+  });
+  it('maps a named place and skips empty levels', () => {
+    const out = searchInputFromFilter({
+      ...base,
+      place: { kind: 'place', country: 'KE', region: 'nairobi', tier: 'region', label: 'Nairobi' },
+    });
+    expect(out).toMatchObject({ place_country: 'KE', place_region: 'nairobi', location_label: 'Nairobi' });
+    expect(out).not.toHaveProperty('place_area');
+    expect(out).not.toHaveProperty('postcode');
+  });
+});

@@ -457,6 +457,47 @@ export interface Translations {
   alerts_push_not_configured: string;
   alerts_push_dismissed: string;
   alerts_push_failed: string;
+  saved_link: string;
+  saved_alert_me: string;
+  saved_sign_in: string;
+  saved_panel_title: string;
+  saved_name_label: string;
+  saved_name_ph: string;
+  saved_how_label: string;
+  saved_instant: string;
+  saved_instant_hint: string;
+  saved_daily: string;
+  saved_daily_hint: string;
+  saved_match_none: string;
+  saved_match_one: string;
+  saved_match_many: string;
+  saved_match_capped: string;
+  saved_save_button: string;
+  saved_saving: string;
+  saved_done: string;
+  saved_view: string;
+  saved_err_generic: string;
+  saved_err_limit: string;
+  saved_err_duplicate: string;
+  saved_pin_note: string;
+  saved_page_title: string;
+  saved_page_intro: string;
+  saved_empty: string;
+  saved_count: string;
+  saved_pause: string;
+  saved_resume: string;
+  saved_paused: string;
+  saved_delete: string;
+  saved_delete_confirm: string;
+  saved_matched: string;
+  saved_never_matched: string;
+  saved_anywhere: string;
+  saved_price_from: string;
+  saved_price_to: string;
+  saved_price_between: string;
+  saved_freq_instant: string;
+  saved_freq_daily: string;
+  saved_cancel: string;
 
   // ── Property details ────────────────────────────────────────────────────────
   detail_loading:       string;
@@ -1097,6 +1138,47 @@ const en: Translations = {
   alerts_push_not_configured: "Push is not set up for this site yet.",
   alerts_push_dismissed: "Notifications were not allowed. Tap the switch again and choose Allow.",
   alerts_push_failed: "Could not turn on push. Try again.",
+  saved_link: "Saved searches",
+  saved_alert_me: "Alert me about new listings",
+  saved_sign_in: "Sign in to save this search and get alerts.",
+  saved_panel_title: "Save this search",
+  saved_name_label: "Name",
+  saved_name_ph: "e.g. 2-bed flats in Lekki",
+  saved_how_label: "How should we alert you?",
+  saved_instant: "Instant",
+  saved_instant_hint: "As soon as a match is listed",
+  saved_daily: "Daily digest",
+  saved_daily_hint: "One email a day, no push",
+  saved_match_none: "No listings match yet. We will alert you when one is listed.",
+  saved_match_one: "1 listing matches right now.",
+  saved_match_many: "{n} listings match right now.",
+  saved_match_capped: "{n}+ listings match right now.",
+  saved_save_button: "Save and alert me",
+  saved_saving: "Saving…",
+  saved_done: "Saved. We will alert you about new matches.",
+  saved_view: "View my saved searches",
+  saved_err_generic: "Could not save this search. Try again.",
+  saved_err_limit: "You can save up to {n} searches. Delete one to add another.",
+  saved_err_duplicate: "You already saved this search.",
+  saved_pin_note: "Searches by map pin or near me cannot be saved yet. Choose a postcode or a place to save the area.",
+  saved_page_title: "Saved searches",
+  saved_page_intro: "We alert you when a new listing matches one of these.",
+  saved_empty: "No saved searches yet. Open the filters on Explore and tap “Alert me about new listings”.",
+  saved_count: "{used} of {max} saved",
+  saved_pause: "Pause",
+  saved_resume: "Resume",
+  saved_paused: "Paused",
+  saved_delete: "Delete",
+  saved_delete_confirm: "Delete this saved search?",
+  saved_matched: "{n} matches so far",
+  saved_never_matched: "No matches yet",
+  saved_anywhere: "Anywhere",
+  saved_price_from: "From {n}",
+  saved_price_to: "Up to {n}",
+  saved_price_between: "{a} – {b}",
+  saved_freq_instant: "Instant",
+  saved_freq_daily: "Daily",
+  saved_cancel: "Cancel",
 
   detail_loading: "Loading property…", detail_error: "Couldn't load property",
   detail_go_back: "Go Back", detail_updated: "Updated",
@@ -1659,6 +1741,47 @@ const fr: Translations = {
   alerts_push_not_configured: "Le push n'est pas encore configuré pour ce site.",
   alerts_push_dismissed: "Les notifications n'ont pas été autorisées. Touchez à nouveau l'interrupteur et choisissez Autoriser.",
   alerts_push_failed: "Impossible d'activer le push. Réessayez.",
+  saved_link: "Recherches enregistrées",
+  saved_alert_me: "Me prévenir des nouvelles annonces",
+  saved_sign_in: "Connectez-vous pour enregistrer cette recherche et recevoir des alertes.",
+  saved_panel_title: "Enregistrer cette recherche",
+  saved_name_label: "Nom",
+  saved_name_ph: "ex. 2 pièces à Lekki",
+  saved_how_label: "Comment voulez-vous être prévenu ?",
+  saved_instant: "Immédiat",
+  saved_instant_hint: "Dès qu'une annonce correspond",
+  saved_daily: "Résumé quotidien",
+  saved_daily_hint: "Un e-mail par jour, sans notification push",
+  saved_match_none: "Aucune annonce ne correspond pour l'instant. Nous vous préviendrons dès qu'une annonce sera publiée.",
+  saved_match_one: "1 annonce correspond actuellement.",
+  saved_match_many: "{n} annonces correspondent actuellement.",
+  saved_match_capped: "Plus de {n} annonces correspondent actuellement.",
+  saved_save_button: "Enregistrer et me prévenir",
+  saved_saving: "Enregistrement…",
+  saved_done: "Enregistré. Nous vous prévenons des nouvelles annonces correspondantes.",
+  saved_view: "Voir mes recherches enregistrées",
+  saved_err_generic: "Impossible d'enregistrer cette recherche. Réessayez.",
+  saved_err_limit: "Vous pouvez enregistrer jusqu'à {n} recherches. Supprimez-en une pour en ajouter une autre.",
+  saved_err_duplicate: "Vous avez déjà enregistré cette recherche.",
+  saved_pin_note: "Les recherches par repère sur la carte ou « près de moi » ne peuvent pas encore être enregistrées. Choisissez un code postal ou un lieu pour enregistrer la zone.",
+  saved_page_title: "Recherches enregistrées",
+  saved_page_intro: "Nous vous prévenons quand une nouvelle annonce correspond à l'une d'elles.",
+  saved_empty: "Aucune recherche enregistrée. Ouvrez les filtres sur Explorer et touchez « Me prévenir des nouvelles annonces ».",
+  saved_count: "{used} sur {max} enregistrées",
+  saved_pause: "Suspendre",
+  saved_resume: "Reprendre",
+  saved_paused: "Suspendue",
+  saved_delete: "Supprimer",
+  saved_delete_confirm: "Supprimer cette recherche enregistrée ?",
+  saved_matched: "{n} correspondances jusqu'ici",
+  saved_never_matched: "Aucune correspondance pour l'instant",
+  saved_anywhere: "Partout",
+  saved_price_from: "À partir de {n}",
+  saved_price_to: "Jusqu'à {n}",
+  saved_price_between: "{a} – {b}",
+  saved_freq_instant: "Immédiat",
+  saved_freq_daily: "Quotidien",
+  saved_cancel: "Annuler",
 
   detail_loading: "Chargement du bien…", detail_error: "Impossible de charger le bien",
   detail_go_back: "Retour", detail_updated: "Mis à jour",
@@ -2220,6 +2343,47 @@ const sw: Translations = {
   alerts_push_not_configured: "Push haijawekwa kwa tovuti hii bado.",
   alerts_push_dismissed: "Arifa hazikuruhusiwa. Gusa swichi tena na uchague Ruhusu.",
   alerts_push_failed: "Imeshindwa kuwasha push. Jaribu tena.",
+  saved_link: "Utafutaji uliohifadhiwa",
+  saved_alert_me: "Niarifu kuhusu matangazo mapya",
+  saved_sign_in: "Ingia ili kuhifadhi utafutaji huu na kupokea arifa.",
+  saved_panel_title: "Hifadhi utafutaji huu",
+  saved_name_label: "Jina",
+  saved_name_ph: "mfano: nyumba za vyumba 2 Lekki",
+  saved_how_label: "Ungependa kuarifiwa vipi?",
+  saved_instant: "Papo hapo",
+  saved_instant_hint: "Mara tangazo linalolingana linapowekwa",
+  saved_daily: "Muhtasari wa kila siku",
+  saved_daily_hint: "Barua pepe moja kwa siku, bila arifa za push",
+  saved_match_none: "Hakuna matangazo yanayolingana bado. Tutakuarifu tangazo litakapowekwa.",
+  saved_match_one: "Tangazo 1 linalingana kwa sasa.",
+  saved_match_many: "Matangazo {n} yanalingana kwa sasa.",
+  saved_match_capped: "Zaidi ya matangazo {n} yanalingana kwa sasa.",
+  saved_save_button: "Hifadhi na uniarifu",
+  saved_saving: "Inahifadhi…",
+  saved_done: "Imehifadhiwa. Tutakuarifu kuhusu matangazo mapya yanayolingana.",
+  saved_view: "Tazama utafutaji wangu uliohifadhiwa",
+  saved_err_generic: "Imeshindwa kuhifadhi utafutaji huu. Jaribu tena.",
+  saved_err_limit: "Unaweza kuhifadhi hadi utafutaji {n}. Futa mmoja ili kuongeza mwingine.",
+  saved_err_duplicate: "Tayari umehifadhi utafutaji huu.",
+  saved_pin_note: "Utafutaji kwa alama ya ramani au “karibu nami” bado hauwezi kuhifadhiwa. Chagua msimbo wa posta au eneo ili kuhifadhi eneo hilo.",
+  saved_page_title: "Utafutaji uliohifadhiwa",
+  saved_page_intro: "Tunakuarifu tangazo jipya linapolingana na mojawapo ya haya.",
+  saved_empty: "Hakuna utafutaji uliohifadhiwa bado. Fungua vichujio kwenye Gundua na ugonge “Niarifu kuhusu matangazo mapya”.",
+  saved_count: "{used} kati ya {max} zimehifadhiwa",
+  saved_pause: "Simamisha",
+  saved_resume: "Endelea",
+  saved_paused: "Umesimamishwa",
+  saved_delete: "Futa",
+  saved_delete_confirm: "Futa utafutaji huu uliohifadhiwa?",
+  saved_matched: "Yamelingana mara {n} hadi sasa",
+  saved_never_matched: "Hakuna yaliyolingana bado",
+  saved_anywhere: "Popote",
+  saved_price_from: "Kuanzia {n}",
+  saved_price_to: "Hadi {n}",
+  saved_price_between: "{a} – {b}",
+  saved_freq_instant: "Papo hapo",
+  saved_freq_daily: "Kila siku",
+  saved_cancel: "Ghairi",
 
   detail_loading: "Inapakia mali…", detail_error: "Imeshindwa kupakia mali",
   detail_go_back: "Rudi", detail_updated: "Imesasishwa",

@@ -63,3 +63,33 @@ describe('savedSearchErrorLimit', () => {
     expect(savedSearchErrorLimit(new Error('network'))).toBeUndefined();
   });
 });
+
+describe('searchInputFromFilter with a map pin', () => {
+  const pin = { lat: 6.4478, lng: 3.4723 };
+  it('sends the pin with the default tier (district) when no postcode or place is chosen', () => {
+    expect(searchInputFromFilter({ ...base, pin })).toEqual({
+      category: 'house', pin_lat: 6.4478, pin_lng: 3.4723, pin_tier: 'district',
+    });
+  });
+  it('uses the tier the person picked', () => {
+    expect(searchInputFromFilter({ ...base, pin, pinTier: 'region' }).pin_tier).toBe('region');
+  });
+  it('never mixes styles: a chosen place wins over the pin', () => {
+    const out = searchInputFromFilter({
+      ...base, pin,
+      place: { kind: 'postcode', code: 'LA-11', tier: 'subregion', label: 'Eti-Osa', country: 'NG' },
+    });
+    expect(out.postcode).toBe('LA-11');
+    expect(out.pin_lat).toBeUndefined();
+    expect(out.pin_lng).toBeUndefined();
+    expect(out.pin_tier).toBeUndefined();
+  });
+  it('ignores a pin without real coordinates', () => {
+    expect(searchInputFromFilter({ ...base, pin: { lat: NaN, lng: 3 } }).pin_lat).toBeUndefined();
+  });
+  it('isPinSearch tells pin bodies apart', () => {
+    const { isPinSearch } = jest.requireActual('../savedSearchApi');
+    expect(isPinSearch(searchInputFromFilter({ ...base, pin }))).toBe(true);
+    expect(isPinSearch(searchInputFromFilter(base))).toBe(false);
+  });
+});

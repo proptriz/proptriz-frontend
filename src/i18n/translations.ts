@@ -479,7 +479,6 @@ export interface Translations {
   saved_err_generic: string;
   saved_err_limit: string;
   saved_err_duplicate: string;
-  saved_pin_note: string;
   saved_page_title: string;
   saved_page_intro: string;
   saved_empty: string;
@@ -501,6 +500,14 @@ export interface Translations {
   saved_count_over: string;
   saved_more_interest: string;
   saved_more_thanks: string;
+  saved_pin_tier_label: string;
+  saved_tier_area: string;
+  saved_tier_district: string;
+  saved_tier_subregion: string;
+  saved_tier_region: string;
+  saved_pin_privacy: string;
+  saved_pin_saved_as: string;
+  saved_pin_failed: string;
 
   // ── Property details ────────────────────────────────────────────────────────
   detail_loading:       string;
@@ -1163,7 +1170,6 @@ const en: Translations = {
   saved_err_generic: "Could not save this search. Try again.",
   saved_err_limit: "You can save up to {n} searches. Delete one to add another.",
   saved_err_duplicate: "You already saved this search.",
-  saved_pin_note: "Searches by map pin or near me cannot be saved yet. Choose a postcode or a place to save the area.",
   saved_page_title: "Saved searches",
   saved_page_intro: "We alert you when a new listing matches one of these.",
   saved_empty: "No saved searches yet. Open the filters on Explore and tap “Alert me about new listings”.",
@@ -1185,6 +1191,14 @@ const en: Translations = {
   saved_count_over: "{used} saved. New searches are limited to {max}; delete some to add another.",
   saved_more_interest: "Want more saved searches? Tell us",
   saved_more_thanks: "Thanks, noted. We will let you know.",
+  saved_pin_tier_label: "Which area should we watch?",
+  saved_tier_area: "This area",
+  saved_tier_district: "Wider district",
+  saved_tier_subregion: "Whole LGA",
+  saved_tier_region: "Whole state",
+  saved_pin_privacy: "We save the area, never your exact location.",
+  saved_pin_saved_as: "Saved as: {label}",
+  saved_pin_failed: "We could not work out the area for this pin. Choose a postcode or a place instead.",
 
   detail_loading: "Loading property…", detail_error: "Couldn't load property",
   detail_go_back: "Go Back", detail_updated: "Updated",
@@ -1769,7 +1783,6 @@ const fr: Translations = {
   saved_err_generic: "Impossible d'enregistrer cette recherche. Réessayez.",
   saved_err_limit: "Vous pouvez enregistrer jusqu'à {n} recherches. Supprimez-en une pour en ajouter une autre.",
   saved_err_duplicate: "Vous avez déjà enregistré cette recherche.",
-  saved_pin_note: "Les recherches par repère sur la carte ou « près de moi » ne peuvent pas encore être enregistrées. Choisissez un code postal ou un lieu pour enregistrer la zone.",
   saved_page_title: "Recherches enregistrées",
   saved_page_intro: "Nous vous prévenons quand une nouvelle annonce correspond à l'une d'elles.",
   saved_empty: "Aucune recherche enregistrée. Ouvrez les filtres sur Explorer et touchez « Me prévenir des nouvelles annonces ».",
@@ -1791,6 +1804,14 @@ const fr: Translations = {
   saved_count_over: "{used} enregistrées. Les nouvelles recherches sont limitées à {max} ; supprimez-en pour en ajouter une.",
   saved_more_interest: "Vous voulez plus de recherches enregistrées ? Dites-le-nous",
   saved_more_thanks: "Merci, c’est noté. Nous vous tiendrons au courant.",
+  saved_pin_tier_label: "Quelle zone surveiller ?",
+  saved_tier_area: "Ce quartier",
+  saved_tier_district: "District élargi",
+  saved_tier_subregion: "Toute la LGA",
+  saved_tier_region: "Tout l’État",
+  saved_pin_privacy: "Nous enregistrons la zone, jamais votre position exacte.",
+  saved_pin_saved_as: "Enregistrée comme : {label}",
+  saved_pin_failed: "Impossible de déterminer la zone de ce repère. Choisissez plutôt un code postal ou un lieu.",
 
   detail_loading: "Chargement du bien…", detail_error: "Impossible de charger le bien",
   detail_go_back: "Retour", detail_updated: "Mis à jour",
@@ -2374,7 +2395,6 @@ const sw: Translations = {
   saved_err_generic: "Imeshindwa kuhifadhi utafutaji huu. Jaribu tena.",
   saved_err_limit: "Unaweza kuhifadhi hadi utafutaji {n}. Futa mmoja ili kuongeza mwingine.",
   saved_err_duplicate: "Tayari umehifadhi utafutaji huu.",
-  saved_pin_note: "Utafutaji kwa alama ya ramani au “karibu nami” bado hauwezi kuhifadhiwa. Chagua msimbo wa posta au eneo ili kuhifadhi eneo hilo.",
   saved_page_title: "Utafutaji uliohifadhiwa",
   saved_page_intro: "Tunakuarifu tangazo jipya linapolingana na mojawapo ya haya.",
   saved_empty: "Hakuna utafutaji uliohifadhiwa bado. Fungua vichujio kwenye Gundua na ugonge “Niarifu kuhusu matangazo mapya”.",
@@ -2396,6 +2416,14 @@ const sw: Translations = {
   saved_count_over: "{used} zimehifadhiwa. Utafutaji mpya una kikomo cha {max}; futa baadhi ili kuongeza mwingine.",
   saved_more_interest: "Unataka utafutaji zaidi uliohifadhiwa? Tuambie",
   saved_more_thanks: "Asante, tumepokea. Tutakujulisha.",
+  saved_pin_tier_label: "Tufuatilie eneo gani?",
+  saved_tier_area: "Eneo hili",
+  saved_tier_district: "Wilaya pana",
+  saved_tier_subregion: "LGA nzima",
+  saved_tier_region: "Jimbo zima",
+  saved_pin_privacy: "Tunahifadhi eneo, kamwe si mahali pako halisi.",
+  saved_pin_saved_as: "Imehifadhiwa kama: {label}",
+  saved_pin_failed: "Hatukuweza kubaini eneo la alama hii. Chagua msimbo wa posta au eneo badala yake.",
 
   detail_loading: "Inapakia mali…", detail_error: "Imeshindwa kupakia mali",
   detail_go_back: "Rudi", detail_updated: "Imesasishwa",

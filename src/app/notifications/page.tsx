@@ -83,6 +83,9 @@ export default function NotificationsInboxPage() {
                 {t('alerts_mark_all_read')}
               </button>
             )}
+            <Link href="/notifications/searches" className="text-xs font-semibold text-[#1e5f74]">
+              {t('saved_link')}
+            </Link>
             <Link href="/profile/notifications" className="text-xs font-semibold text-[#1e5f74]">
               {t('alerts_settings_link')}
             </Link>

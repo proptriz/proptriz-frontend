@@ -24,6 +24,23 @@ export default function AdminSystemPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  const runDue = async () => {
+    setRunning("__tick");
+    try {
+      const summary = await adminApi.runDueJobs();
+      const ran = summary.jobs.filter((j) => j.status === "ok").length;
+      const failed = summary.jobs.filter((j) => j.status === "failed" || j.status === "timeout").map((j) => j.name);
+      if (!summary.jobs.length) toast.info("Nothing was due");
+      else if (failed.length) toast.error(`${ran} ran, ${failed.join(", ")} did not finish`);
+      else toast.success(`${ran} job${ran === 1 ? "" : "s"} ran`);
+      load();
+    } catch (err) {
+      toast.error(adminError(err, "Could not run due jobs"));
+    } finally {
+      setRunning(null);
+    }
+  };
+
   const run = async (name: string) => {
     setRunning(name);
     try {
@@ -51,8 +68,18 @@ export default function AdminSystemPage() {
         <>
           <Card
             className="mb-4"
-            title={<>Scheduled jobs <Badge tone={sys.jobs.healthy ? "good" : "bad"}>{sys.jobs.healthy ? "healthy" : "needs attention"}</Badge></>}
+            title={<>Scheduled jobs <Badge tone={sys.jobs.healthy ? "good" : "bad"}>{sys.jobs.healthy ? "healthy" : "needs attention"}</Badge>{" "}
+              {sys.tickStale && <Badge tone="warn">scheduler stale</Badge>}</>}
+            action={
+              <Button small disabled={running !== null} onClick={runDue}>
+                {running === "__tick" ? "Running…" : "Run all due now"}
+              </Button>
+            }
           >
+            <p className={`text-xs mb-2 ${sys.tickStale ? "text-amber-700" : "text-gray-500"}`}>
+              Last scheduler tick: {sys.lastTickAt ? fmtDate(sys.lastTickAt, true) : "never"}
+              {sys.tickStale && " · no tick for over 15 minutes. Check the Cloudflare Worker trigger."}
+            </p>
             <Table head={["Job", "Every", "Last run", "Status", "Result", ""]}>
               {sys.jobs.items.map((j) => (
                 <tr key={j.name}>

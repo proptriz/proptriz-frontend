@@ -141,9 +141,4 @@ export interface AdminGeoOptions {
   parent: Record<string, string>;
   level: "country" | "region" | "subregion" | "area";
   options: { value: string; label: string; count: number }[];
-export interface AdminTickSummary {
-  startedAt: string;
-  durationMs: number;
-  budgetMs: number;
-  jobs: { name: string; status: "ok" | "failed" | "timeout" | "skipped"; reason?: string; error?: string; durationMs?: number }[];
 }

@@ -554,8 +554,8 @@ const PropertyFilter: React.FC<FilterProps> = ({
           priceMax: filters.price[1],
           priceCeiling: PRICE_MAX,
           description: filters.description,
+          pin: locationResult ? { lat: locationResult.lat, lng: locationResult.lng } : null,
         })}
-        pinOnly={!place && !!locationResult}
       />
 
       {/* ── Sticky actions ───────────────────────────────────────────────────── */}

@@ -73,6 +73,10 @@ export interface AdminJob {
 
 export interface AdminSystem {
   jobs: { healthy: boolean; items: AdminJob[] };
+  /** When the scheduler tick last ran (Cloudflare, the lazy sweep or "Run all due now"). */
+  lastTickAt?: string | null;
+  /** No tick for 15 minutes. */
+  tickStale?: boolean;
   postcode: {
     nigeriaListings: number; withPostcode: number; verified: number;
     usage14d: { day: string; kind: string; upstream: number; cacheHits: number; staleServed: number; failures: number }[];

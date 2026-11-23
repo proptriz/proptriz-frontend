@@ -218,10 +218,10 @@ function UserDetailDialog({ id, onClose, onChanged }: { id: string | null; onClo
           <ConfirmDialog
             open={confirm === "suspend"}
             title={`Suspend ${u.display_name}?`}
-            message="They are signed out of every protected action and cannot sign in until unsuspended."
+            message="They are signed out of every protected action and cannot sign in until unsuspended. They are told by email and in their inbox, with the reason."
             confirmLabel="Suspend"
             danger
-            reasonLabel="Reason (kept in the audit log)"
+            reasonLabel="Reason (sent to them and kept in the audit log)"
             reasonRequired
             busy={busy}
             extra={
@@ -236,7 +236,7 @@ function UserDetailDialog({ id, onClose, onChanged }: { id: string | null; onClo
           <ConfirmDialog
             open={confirm === "unsuspend"}
             title={`Unsuspend ${u.display_name}?`}
-            message="They can sign in again. Listings hidden at suspension stay unavailable until changed."
+            message="They can sign in again and are told so. Listings this suspension hid come back (any past their expiry date come back as expired)."
             confirmLabel="Unsuspend"
             busy={busy}
             onCancel={() => setConfirm(null)}

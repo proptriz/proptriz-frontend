@@ -9,7 +9,8 @@ import { useLanguage } from '@/i18n/LanguageContext';
 import { interpolate } from '@/i18n/translations';
 import { relativeTime } from '@/lib/relativeTime';
 import { TRANS_CATEGORIES } from '@/types/property';
-import { SavedSearch, SavedSearchFrequency, savedSearchApi } from '@/services/savedSearchApi';
+import { SavedSearch, SavedSearchFrequency, savedSearchApi, searchUsage } from '@/services/savedSearchApi';
+import MoreSearchesInterest from '@/components/property/MoreSearchesInterest';
 
 const money = (n: number) => `₦${n.toLocaleString()}`;
 
@@ -18,7 +19,8 @@ export default function SavedSearchesPage() {
   const { t } = useLanguage();
 
   const [items, setItems] = useState<SavedSearch[] | null>(null);
-  const [limit, setLimit] = useState(10);
+  // The person's own limit, from the server. Unknown until the list loads.
+  const [limit, setLimit] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -97,11 +99,17 @@ export default function SavedSearchesPage() {
           </Link>
         </div>
         <p className="text-xs text-[#6b7280] mb-1">{t('saved_page_intro')}</p>
-        {items && items.length > 0 && (
-          <p className="text-[11px] text-[#9ca3af] mb-3">
-            {interpolate(t('saved_count'), { used: items.length, max: limit })}
-          </p>
-        )}
+        {items && items.length > 0 && limit !== null && (() => {
+          const usage = searchUsage(items.length, limit);
+          return (
+            <div className="mb-3">
+              <p className="text-[11px] text-[#9ca3af]">
+                {interpolate(t(usage.overLimit ? 'saved_count_over' : 'saved_count'), { used: items.length, max: limit })}
+              </p>
+              {usage.atLimit && <MoreSearchesInterest className="mt-1.5" />}
+            </div>
+          );
+        })()}
 
         {failed && <p className="text-sm text-red-500 mb-3" role="alert">{t('saved_err_generic')}</p>}
 

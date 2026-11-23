@@ -498,6 +498,9 @@ export interface Translations {
   saved_freq_instant: string;
   saved_freq_daily: string;
   saved_cancel: string;
+  saved_count_over: string;
+  saved_more_interest: string;
+  saved_more_thanks: string;
 
   // ── Property details ────────────────────────────────────────────────────────
   detail_loading:       string;
@@ -1179,6 +1182,9 @@ const en: Translations = {
   saved_freq_instant: "Instant",
   saved_freq_daily: "Daily",
   saved_cancel: "Cancel",
+  saved_count_over: "{used} saved. New searches are limited to {max}; delete some to add another.",
+  saved_more_interest: "Want more saved searches? Tell us",
+  saved_more_thanks: "Thanks, noted. We will let you know.",
 
   detail_loading: "Loading property…", detail_error: "Couldn't load property",
   detail_go_back: "Go Back", detail_updated: "Updated",
@@ -1782,6 +1788,9 @@ const fr: Translations = {
   saved_freq_instant: "Immédiat",
   saved_freq_daily: "Quotidien",
   saved_cancel: "Annuler",
+  saved_count_over: "{used} enregistrées. Les nouvelles recherches sont limitées à {max} ; supprimez-en pour en ajouter une.",
+  saved_more_interest: "Vous voulez plus de recherches enregistrées ? Dites-le-nous",
+  saved_more_thanks: "Merci, c’est noté. Nous vous tiendrons au courant.",
 
   detail_loading: "Chargement du bien…", detail_error: "Impossible de charger le bien",
   detail_go_back: "Retour", detail_updated: "Mis à jour",
@@ -2384,6 +2393,9 @@ const sw: Translations = {
   saved_freq_instant: "Papo hapo",
   saved_freq_daily: "Kila siku",
   saved_cancel: "Ghairi",
+  saved_count_over: "{used} zimehifadhiwa. Utafutaji mpya una kikomo cha {max}; futa baadhi ili kuongeza mwingine.",
+  saved_more_interest: "Unataka utafutaji zaidi uliohifadhiwa? Tuambie",
+  saved_more_thanks: "Asante, tumepokea. Tutakujulisha.",
 
   detail_loading: "Inapakia mali…", detail_error: "Imeshindwa kupakia mali",
   detail_go_back: "Rudi", detail_updated: "Imesasishwa",

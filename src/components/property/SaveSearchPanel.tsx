@@ -10,9 +10,12 @@ import {
   SavedSearchFrequency,
   SavedSearchInput,
   savedSearchApi,
+  savedSearchErrorLimit,
   savedSearchErrorMessage,
   savedSearchErrorStatus,
+  searchUsage,
 } from "@/services/savedSearchApi";
+import MoreSearchesInterest from "./MoreSearchesInterest";
 
 interface Props {
   /** What the filter sheet currently says, already mapped to the API fields. */
@@ -32,6 +35,24 @@ const SaveSearchPanel: React.FC<Props> = ({ input, pinOnly }) => {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  // How many searches the person has and their own limit, read once when the panel opens.
+  const [usage, setUsage] = useState<{ used: number; limit: number } | null>(null);
+  const [limitHit, setLimitHit] = useState(false);
+
+  useEffect(() => {
+    if (!open || !authUser) return;
+    let cancelled = false;
+    savedSearchApi.list().then(
+      (r) => { if (!cancelled) setUsage({ used: r.items.length, limit: r.limit }); },
+      () => { /* the save itself will report a limit if there is one */ },
+    );
+    return () => { cancelled = true; };
+  }, [open, authUser]);
+
+  const atLimit = limitHit || (usage ? searchUsage(usage.used, usage.limit).atLimit : false);
+  const limitText = usage || limitHit
+    ? interpolate(t("saved_err_limit"), { n: String(usage?.limit ?? "") })
+    : "";
 
   // Count live matches for the current choices while the panel is open (debounced).
   const inputKey = JSON.stringify(input);
@@ -58,10 +79,14 @@ const SaveSearchPanel: React.FC<Props> = ({ input, pinOnly }) => {
     try {
       await savedSearchApi.create({ ...input, name: name.trim() || undefined, frequency });
       setSaved(true);
+      setUsage((u) => (u ? { ...u, used: u.used + 1 } : u));
     } catch (err) {
       const status = savedSearchErrorStatus(err);
-      if (status === 409) setError(interpolate(t("saved_err_limit"), { n: "10" }));
-      else if (/already saved/i.test(savedSearchErrorMessage(err))) setError(t("saved_err_duplicate"));
+      if (status === 409) {
+        const limit = savedSearchErrorLimit(err) ?? usage?.limit;
+        if (limit !== undefined) setUsage((u) => ({ used: Math.max(u?.used ?? limit, limit), limit }));
+        setLimitHit(true);
+      } else if (/already saved/i.test(savedSearchErrorMessage(err))) setError(t("saved_err_duplicate"));
       else setError(t("saved_err_generic"));
     } finally {
       setSaving(false);
@@ -107,6 +132,14 @@ const SaveSearchPanel: React.FC<Props> = ({ input, pinOnly }) => {
         <p className="text-xs text-[#4b5563] text-center">{t("saved_sign_in")}</p>
       ) : pinOnly ? (
         <p className="text-xs text-[#4b5563]">{t("saved_pin_note")}</p>
+      ) : atLimit && !saved ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-[#4b5563]" role="status">{limitText || t("saved_err_generic")}</p>
+          <MoreSearchesInterest />
+          <Link href="/notifications/searches" className="text-xs font-semibold text-[#1e5f74]">
+            {t("saved_view")}
+          </Link>
+        </div>
       ) : saved ? (
         <div className="text-center">
           <p className="text-sm font-semibold text-[#15803d] flex items-center justify-center gap-1.5">

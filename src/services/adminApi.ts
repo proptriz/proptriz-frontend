@@ -4,6 +4,7 @@ import {
   AdminAuditRow, AdminBreakdowns, AdminLandmarkRow, AdminLeaderboards, AdminNotificationStats,
   AdminOverview, AdminPropertyRow, AdminReviewRow, AdminSystem, AdminTimeseries, AdminUserDetail,
   AdminUserRow, Paged, SeriesMetric,
+  AdminTickSummary,
   AdminGeoOptions,
 } from "@/types/admin";
 

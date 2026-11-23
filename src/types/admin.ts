@@ -137,6 +137,13 @@ export interface AdminAuditRow {
   target_type: string; target_id?: string; details?: Record<string, unknown>; createdAt: string;
 }
 
+export interface AdminTickSummary {
+  startedAt: string;
+  durationMs: number;
+  budgetMs: number;
+  jobs: { name: string; status: "ok" | "failed" | "timeout" | "skipped"; reason?: string; error?: string; durationMs?: number }[];
+}
+
 export interface AdminGeoOptions {
   parent: Record<string, string>;
   level: "country" | "region" | "subregion" | "area";

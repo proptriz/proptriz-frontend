@@ -7,6 +7,8 @@ import { AdminBreakdowns, AdminLeaderboards, AdminOverview, AdminTimeseries, Ser
 import {
   Card, DailyBars, ErrorNote, Loading, PageTitle, RankedBars, Select, StatTile, fmt, Badge, statusTone, Button,
 } from "@/components/admin/ui";
+import GeoFilter, { useGeoInUrl } from "@/components/admin/GeoFilter";
+import { geoParams, isGeoSet } from "@/services/adminGeo";
 
 const METRICS: { value: SeriesMetric; label: string; unit: string }[] = [
   { value: "users", label: "New users", unit: "sign-ups" },
@@ -30,33 +32,49 @@ export default function AdminOverviewPage() {
   const [days, setDays] = useState("30");
   const [series, setSeries] = useState<AdminTimeseries | null>(null);
   const [seriesError, setSeriesError] = useState<string | null>(null);
+  // Global geography filter for this page, kept in the URL.
+  const [geo, setGeo] = useGeoInUrl();
+  const geoKey = JSON.stringify(geo);
+  const filtered = isGeoSet(geo);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [o, b, l] = await Promise.all([adminApi.overview(), adminApi.breakdowns(), adminApi.leaderboards(8)]);
+      const g = geoParams(geo);
+      const [o, b, l] = await Promise.all([adminApi.overview(g), adminApi.breakdowns(g), adminApi.leaderboards(8)]);
       setOverview(o); setBreakdowns(b); setBoards(l);
     } catch (err) {
       setError(adminError(err, "Could not load the dashboard"));
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geoKey]);
 
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
     let live = true;
     setSeriesError(null);
-    adminApi.timeseries(metric, Number(days))
+    adminApi.timeseries(metric, Number(days), geoParams(geo))
       .then((s) => live && setSeries(s))
       .catch((err) => live && setSeriesError(adminError(err, "Could not load the chart")));
     return () => { live = false; };
-  }, [metric, days]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [metric, days, geoKey]);
 
   const unit = METRICS.find((m) => m.value === metric)?.unit ?? "";
 
   return (
     <>
       <PageTitle action={<Button variant="ghost" small onClick={load}>Refresh</Button>}>Overview</PageTitle>
+      <div className="mb-4">
+        <GeoFilter value={geo} onChange={setGeo} />
+        {filtered && (
+          <p className="text-[11px] text-gray-500 mt-1.5">
+            Listings, enquiries and reviews are those in this area; users are people with a listing here.
+            Devices, opt-ins, sign-in methods and the leaderboards are for everywhere.
+          </p>
+        )}
+      </div>
       {error && <ErrorNote text={error} onRetry={load} />}
       {!overview && !error && <Loading />}
 
@@ -95,6 +113,9 @@ export default function AdminOverviewPage() {
               </div>
             }
           >
+            {series && filtered && series.geoApplied === false && (
+              <p className="text-[11px] text-amber-700 mb-2">This chart is not split by area; it shows everywhere.</p>
+            )}
             {seriesError ? <ErrorNote text={seriesError} /> : series ? <DailyBars points={series.points} unit={unit} /> : <Loading />}
           </Card>
 

@@ -5,6 +5,7 @@ import {
   AdminOverview, AdminPropertyRow, AdminReviewRow, AdminSystem, AdminTimeseries, AdminUserDetail,
   AdminUserRow, Paged, SeriesMetric,
   AdminTickSummary,
+  AdminGeoOptions,
 } from "@/types/admin";
 
 type Query = Record<string, string | number | boolean | undefined>;
@@ -18,9 +19,12 @@ const get = <T,>(url: string, params?: Query) =>
 
 export const adminApi = {
   // Stats
-  overview: () => get<AdminOverview>("/admin/stats/overview"),
-  timeseries: (metric: SeriesMetric, days = 30) => get<AdminTimeseries>("/admin/stats/timeseries", { metric, days }),
-  breakdowns: () => get<AdminBreakdowns>("/admin/stats/breakdowns"),
+  // `geo`: optional ?country=&region=&subregion=&area= (see services/adminGeo.ts)
+  overview: (geo: Query = {}) => get<AdminOverview>("/admin/stats/overview", geo),
+  timeseries: (metric: SeriesMetric, days = 30, geo: Query = {}) => get<AdminTimeseries>("/admin/stats/timeseries", { ...geo, metric, days }),
+  breakdowns: (geo: Query = {}) => get<AdminBreakdowns>("/admin/stats/breakdowns", geo),
+  /** The next geography level below `parent`, with listing counts. */
+  geoOptions: (parent: Query) => get<AdminGeoOptions>("/admin/geo/options", parent),
   leaderboards: (limit = 10) => get<AdminLeaderboards>("/admin/stats/leaderboards", { limit }),
   notificationStats: (days = 30) => get<AdminNotificationStats>("/admin/stats/notifications", { days }),
   system: () => get<AdminSystem>("/admin/system"),

@@ -8,6 +8,8 @@ import {
   Badge, Button, Card, ConfirmDialog, ErrorNote, Loading, PageTitle, Pager, SearchInput, Select, Table,
   fmtDate, label, statusTone,
 } from "@/components/admin/ui";
+import GeoFilter, { useGeoInUrl } from "@/components/admin/GeoFilter";
+import { geoParams } from "@/services/adminGeo";
 
 const STATUSES = ["available", "rented", "sold", "unavailable", "expired"];
 const CATEGORIES = ["house", "shortlet", "hotel", "office", "land", "shop", "others"];
@@ -26,6 +28,8 @@ export default function AdminPropertiesPage() {
   const [toDelete, setToDelete] = useState<AdminPropertyRow | null>(null);
   const [confirmExpire, setConfirmExpire] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [geo, setGeo] = useGeoInUrl();
+  const geoKey = JSON.stringify(geo);
 
   // Deep links: ?stale=true or ?user=<id>
   useEffect(() => {
@@ -39,12 +43,13 @@ export default function AdminPropertiesPage() {
     try {
       setData(await adminApi.properties({
         q, status: stale ? undefined : status, category, listed_for: listedFor,
-        stale: stale ? "true" : undefined, user: user || undefined, page, limit: 25,
+        stale: stale ? "true" : undefined, user: user || undefined, page, limit: 25, ...geoParams(geo),
       }));
     } catch (err) {
       setError(adminError(err, "Could not load listings"));
     }
-  }, [q, status, category, listedFor, stale, user, page]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, status, category, listedFor, stale, user, page, geoKey]);
 
   useEffect(() => { load(); }, [load]);
   const onSearch = useCallback((v: string) => { setQ(v); setPage(1); }, []);
@@ -110,6 +115,9 @@ export default function AdminPropertiesPage() {
             </button>
           )}
         </div>
+        <div className="mb-3">
+          <GeoFilter value={geo} onChange={(g) => { setGeo(g); setPage(1); }} />
+        </div>
 
         {error && <ErrorNote text={error} onRetry={load} />}
         {!data && !error && <Loading />}
@@ -158,7 +166,7 @@ export default function AdminPropertiesPage() {
         message={<>“{toDelete?.title}” by @{toDelete?.username} is removed for good, with its images, reviews and enquiry records. To hide it instead, set its status to Unavailable.</>}
         confirmLabel="Delete for good"
         danger
-        reasonLabel="Reason (kept in the audit log)"
+        reasonLabel="Reason (sent to the owner and kept in the audit log)"
         busy={busy}
         onCancel={() => setToDelete(null)}
         onConfirm={doDelete}
@@ -166,7 +174,7 @@ export default function AdminPropertiesPage() {
       <ConfirmDialog
         open={confirmExpire}
         title="Expire stale listings?"
-        message="Every listing still marked available after its expiry date is set to Expired (up to 1,000 per run). Owners can relist them."
+        message="Every listing still marked available after its expiry date is set to Expired (up to 1,000 per run), and each owner is told, with a link to renew. This also runs by itself every hour."
         confirmLabel="Expire them"
         busy={busy}
         onCancel={() => setConfirmExpire(false)}

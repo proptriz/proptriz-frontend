@@ -1,7 +1,7 @@
 // ─── Saved searches (new-listing alerts) ──────────────────────────────────────────────
 
 import axiosClient from "@/config/client";
-import { PlaceFilter } from "@/types/property";
+import { PlaceFilter, PlaceTier } from "@/types/property";
 
 export type SavedSearchFrequency = "instant" | "daily";
 
@@ -18,6 +18,8 @@ export interface SavedSearch {
     postcode?: string | null;
     place?: { country?: string; region?: string; subregion?: string; area?: string } | null;
     label?: string | null;
+    /** Set when saved from a map pin: how wide the area is. */
+    tier?: PlaceTier | null;
   } | null;
   frequency: SavedSearchFrequency;
   active: boolean;
@@ -40,7 +42,22 @@ export interface SavedSearchInput {
   place_subregion?: string;
   place_area?: string;
   location_label?: string;
+  /** Map pin or "near me". The server saves the area it falls in, never the point. */
+  pin_lat?: number;
+  pin_lng?: number;
+  pin_tier?: PlaceTier;
   frequency?: SavedSearchFrequency;
+}
+
+/** Pin tiers in the order the chooser shows them (narrow to wide). */
+export const PIN_TIERS: PlaceTier[] = ["area", "district", "subregion", "region"];
+export const DEFAULT_PIN_TIER: PlaceTier = "district";
+
+export interface SavedSearchPreview {
+  count: number;
+  capped: boolean;
+  /** Pin searches only: the area it would be saved as. */
+  location?: { label: string | null; tier: PlaceTier | null };
 }
 
 export type SavedSearchPatch = Partial<Pick<SavedSearchInput, "name" | "frequency">> & { active?: boolean };
@@ -78,6 +95,9 @@ export const searchInputFromFilter = (f: {
   priceMax: number;
   priceCeiling: number;
   description: string;
+  /** Map pin or "near me", used only when no postcode or place is chosen. */
+  pin?: { lat: number; lng: number } | null;
+  pinTier?: PlaceTier;
 }): SavedSearchInput => {
   const out: SavedSearchInput = {};
   if (f.listedFor !== "all") out.listed_for = f.listedFor;
@@ -95,9 +115,18 @@ export const searchInputFromFilter = (f: {
       if (f.place.subregion) out.place_subregion = f.place.subregion;
       if (f.place.area) out.place_area = f.place.area;
     }
+  } else if (f.pin && Number.isFinite(f.pin.lat) && Number.isFinite(f.pin.lng)) {
+    // One location style per request: a pin only when there is no postcode or place.
+    out.pin_lat = f.pin.lat;
+    out.pin_lng = f.pin.lng;
+    out.pin_tier = f.pinTier ?? DEFAULT_PIN_TIER;
   }
   return out;
 };
+
+/** True when the body describes a map-pin search. */
+export const isPinSearch = (input: SavedSearchInput): boolean =>
+  input.pin_lat !== undefined && input.pin_lng !== undefined;
 
 export const savedSearchApi = {
   list: async (): Promise<{ items: SavedSearch[]; limit: number }> => {
@@ -105,11 +134,11 @@ export const savedSearchApi = {
     return { items: data.searches ?? [], limit: data.limit };
   },
   // Query strings carry the keywords as one comma-separated value.
-  preview: async (input: SavedSearchInput): Promise<{ count: number; capped: boolean }> => {
+  preview: async (input: SavedSearchInput): Promise<SavedSearchPreview> => {
     const { keywords, ...rest } = input;
     const params = keywords?.length ? { ...rest, keywords: keywords.join(",") } : rest;
-    const { data } = await axiosClient.get<{ count: number; capped: boolean }>("/alerts/searches/preview", { params });
-    return { count: data.count, capped: !!data.capped };
+    const { data } = await axiosClient.get<SavedSearchPreview>("/alerts/searches/preview", { params });
+    return { count: data.count, capped: !!data.capped, ...(data.location ? { location: data.location } : {}) };
   },
   create: async (input: SavedSearchInput): Promise<SavedSearch> =>
     (await axiosClient.post<{ search: SavedSearch }>("/alerts/searches", input)).data.search,

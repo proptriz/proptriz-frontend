@@ -23,6 +23,7 @@ import type { Landmark }   from "@/components/PropertyLocationModal";
 import { AppContext }          from "@/context/AppContextProvider";
 import PropertyLocationModal   from "@/components/PropertyLocationModal";
 import { createProperty, updatePropertyImage } from "@/services/propertyApi";
+import { getUserSettings, hasListingContact, isContactRequiredError } from "@/services/settingsApi";
 import { compressImage }       from "@/utils/compressImage";
 import getUserPosition          from "@/utils/getUserPosition";
 import logger                   from "../../../../logger.config.mjs";
@@ -105,6 +106,17 @@ export default function AddPropertyPage() {
   const [publishedTitle, setPublishedTitle] = useState("");
 
   const isSubmitting = uploadStage !== "idle" && uploadStage !== "done";
+
+  // ── Contact details ───────────────────────────────────────────────────────
+  // A listing needs a phone, WhatsApp or email on the profile so people can reach
+  // the owner. Checked before the form is filled in; the server checks again.
+  const [contactMissing, setContactMissing] = useState(false);
+  useEffect(() => {
+    if (!authUser) return;
+    let live = true;
+    getUserSettings().then((s) => { if (live) setContactMissing(!hasListingContact(s)); });
+    return () => { live = false; };
+  }, [authUser]);
 
   // ── Location ───────────────────────────────────────────────────────────
   const fetchLocation = useCallback(async () => {
@@ -229,8 +241,12 @@ export default function AddPropertyPage() {
       const result  = await createProperty(fd);
       newPropertyId = result._id;
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : t("add_toast_failed"));
       setUploadStage("idle");
+      if (isContactRequiredError(err)) {
+        setContactMissing(true);
+        return;
+      }
+      toast.error(err instanceof Error ? err.message : t("add_toast_failed"));
       return;
     }
 
@@ -279,9 +295,27 @@ export default function AddPropertyPage() {
 
   if (!authUser) return <Splash showFooter />;
 
-  // if (requiresOnboarding) {
-  //   return router.push("/profile/edit");
-  // }
+  if (contactMissing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6" style={{ background: "#f5f7f9" }}>
+        <div className="max-w-sm w-full bg-white rounded-2xl p-6 text-center shadow-sm" role="alert">
+          <p className="text-base font-bold text-[#111827] mb-2">{t("add_contact_title")}</p>
+          <p className="text-sm text-[#4b5563] mb-5">{t("add_contact_body")}</p>
+          <button
+            type="button"
+            onClick={() => router.push(`/profile/edit?next=${encodeURIComponent("/property/add")}`)}
+            className="w-full py-3 rounded-xl font-bold text-sm text-white"
+            style={{ background: "linear-gradient(135deg,#143d4d,#1e5f74)" }}
+          >
+            {t("add_contact_cta")}
+          </button>
+          <button type="button" onClick={() => router.back()} className="mt-3 text-xs font-semibold text-[#6b7280]">
+            {t("saved_cancel")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   return (

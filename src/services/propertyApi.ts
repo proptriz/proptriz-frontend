@@ -106,14 +106,15 @@ export const getPropertyById = async (propertyId: string): Promise<PropertyType 
     // logger.info(response.data);
     
     const property = response.data.property;
-    const userDetails = response.data.userDetails;
-    
+    // Owners who never saved a profile have no settings (null): the listing must still open.
+    const userDetails = response.data.userDetails ?? {};
+
     return {
       ...property,
       id: property._id,
       user: {
-        user_id: userDetails.user,
-        username: property.user.username,
+        user_id: userDetails.user ?? property.user?._id,
+        username: property.user?.username,
         image: userDetails.image,
         email: userDetails.email,
         user_type: userDetails.user_type,

@@ -10,7 +10,7 @@ import {
 
 const ACTIONS = [
   "user.role", "user.suspend", "user.unsuspend", "property.status", "property.delete", "property.expire_stale",
-  "review.delete", "landmark.delete", "notification.send", "notification.broadcast", "notification.send_batch", "property.duplicate_hide", "property.duplicate_keep", "listing_flag.dismiss", "job.run",
+  "review.delete", "landmark.delete", "notification.send", "notification.broadcast", "notification.send_batch", "property.duplicate_hide", "property.duplicate_keep", "listing_flag.dismiss", "property.postcode_recheck", "property.postcode_override", "job.run",
 ];
 
 export default function AdminSystemPage() {

@@ -222,3 +222,23 @@ export interface AdminListingFlag {
   property: AdminFlagListing | null;
   otherProperty: AdminFlagListing | null;
 }
+
+export type PostcodeReason = "unverified" | "low_confidence" | "not_found" | "never_checked";
+
+export interface AdminPostcodeRow {
+  _id: string; title: string; address: string; username: string; user: string | null; status: string;
+  place: { region: string | null; subregion: string | null; area: string | null };
+  public_code: string | null; confidence: "high" | "medium" | "low" | null; distanceM: number | null;
+  verified: boolean; source: "nipost" | "admin" | null; checked_at: string | null; createdAt: string;
+}
+
+export interface AdminPostcodeReview extends Paged<AdminPostcodeRow> {
+  reason: PostcodeReason;
+  counts: Record<PostcodeReason, number>;
+}
+
+export interface AdminRecheckBudget { used: number; perDay: number; remaining: number }
+
+export interface AdminSupplyGap {
+  locationKey: string; label: string; people: number; searches: number; supply: number; gap: number;
+}

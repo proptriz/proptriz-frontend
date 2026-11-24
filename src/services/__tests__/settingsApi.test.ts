@@ -20,3 +20,28 @@ describe('settingsFormData', () => {
     expect(fd.get('social_handles')).toBe('{"instagram":"@ada"}');
   });
 });
+
+describe('listing contact helpers', () => {
+  const { hasListingContact, isContactRequiredError, safeNextPath } = jest.requireActual('../settingsApi');
+
+  it('any one of phone, WhatsApp or email is enough', () => {
+    expect(hasListingContact({ phone: '', whatsapp: '', email: '' })).toBe(false);
+    expect(hasListingContact(null)).toBe(false);
+    expect(hasListingContact({ whatsapp: '+2348012345678' })).toBe(true);
+    expect(hasListingContact({ email: 'ada@example.com', phone: ' ' })).toBe(true);
+  });
+
+  it('recognises the server refusing a listing without contact details', () => {
+    expect(isContactRequiredError({ response: { status: 422, data: { code: 'contact_required' } } })).toBe(true);
+    expect(isContactRequiredError({ response: { status: 422, data: { code: 'other' } } })).toBe(false);
+    expect(isContactRequiredError(new Error('x'))).toBe(false);
+  });
+
+  it('only follows ?next= to paths on this site', () => {
+    expect(safeNextPath('/property/add')).toBe('/property/add');
+    expect(safeNextPath('//evil.example')).toBeNull();
+    expect(safeNextPath('https://evil.example')).toBeNull();
+    expect(safeNextPath('/' + String.fromCharCode(92) + 'evil.example')).toBeNull();
+    expect(safeNextPath(null)).toBeNull();
+  });
+});

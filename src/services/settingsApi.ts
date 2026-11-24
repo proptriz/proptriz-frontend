@@ -24,6 +24,20 @@ export function settingsFormData(settings: Partial<UserSettingsType>, image?: Fi
   return formData;
 }
 
+/** A listing needs one way to reach the owner: phone, WhatsApp or email on the profile (the server checks too). */
+export const hasListingContact = (s: Partial<UserSettingsType> | null | undefined): boolean =>
+  [s?.phone, s?.whatsapp, s?.email].some((v) => typeof v === "string" && v.trim() !== "");
+
+/** The server refused to list because the profile has no contact details. */
+export const isContactRequiredError = (err: unknown): boolean => {
+  const r = (err as { response?: { status?: number; data?: { code?: string } } })?.response;
+  return r?.status === 422 && r?.data?.code === "contact_required";
+};
+
+/** Where to go back to after the profile is saved; only paths on this site. */
+export const safeNextPath = (next: string | null | undefined): string | null =>
+  next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : null;
+
 export const addOrUpdateUserSettings = async (settings: Partial<UserSettingsType>, image?:File) => {
   const formData = settingsFormData(settings, image);
 

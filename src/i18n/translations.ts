@@ -497,6 +497,9 @@ export interface Translations {
   saved_freq_instant: string;
   saved_freq_daily: string;
   saved_cancel: string;
+  add_contact_title: string;
+  add_contact_body: string;
+  add_contact_cta: string;
   saved_count_over: string;
   saved_more_interest: string;
   saved_more_thanks: string;
@@ -1188,6 +1191,9 @@ const en: Translations = {
   saved_freq_instant: "Instant",
   saved_freq_daily: "Daily",
   saved_cancel: "Cancel",
+  add_contact_title: "Add a way to reach you",
+  add_contact_body: "Before you list a property, add a phone number, WhatsApp number or email to your profile so people can contact you.",
+  add_contact_cta: "Add contact details",
   saved_count_over: "{used} saved. New searches are limited to {max}; delete some to add another.",
   saved_more_interest: "Want more saved searches? Tell us",
   saved_more_thanks: "Thanks, noted. We will let you know.",
@@ -1801,6 +1807,9 @@ const fr: Translations = {
   saved_freq_instant: "Immédiat",
   saved_freq_daily: "Quotidien",
   saved_cancel: "Annuler",
+  add_contact_title: "Ajoutez un moyen de vous joindre",
+  add_contact_body: "Avant de publier une annonce, ajoutez un numéro de téléphone, un numéro WhatsApp ou une adresse e-mail à votre profil pour que l’on puisse vous contacter.",
+  add_contact_cta: "Ajouter mes coordonnées",
   saved_count_over: "{used} enregistrées. Les nouvelles recherches sont limitées à {max} ; supprimez-en pour en ajouter une.",
   saved_more_interest: "Vous voulez plus de recherches enregistrées ? Dites-le-nous",
   saved_more_thanks: "Merci, c’est noté. Nous vous tiendrons au courant.",
@@ -2413,6 +2422,9 @@ const sw: Translations = {
   saved_freq_instant: "Papo hapo",
   saved_freq_daily: "Kila siku",
   saved_cancel: "Ghairi",
+  add_contact_title: "Ongeza njia ya kukufikia",
+  add_contact_body: "Kabla ya kutangaza mali, ongeza namba ya simu, namba ya WhatsApp au barua pepe kwenye wasifu wako ili watu waweze kuwasiliana nawe.",
+  add_contact_cta: "Ongeza mawasiliano",
   saved_count_over: "{used} zimehifadhiwa. Utafutaji mpya una kikomo cha {max}; futa baadhi ili kuongeza mwingine.",
   saved_more_interest: "Unataka utafutaji zaidi uliohifadhiwa? Tuambie",
   saved_more_thanks: "Asante, tumepokea. Tutakujulisha.",

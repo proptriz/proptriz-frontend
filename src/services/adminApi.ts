@@ -9,6 +9,7 @@ import {
   AdminSendPreview, AdminSendReport, AdminSendResult, AdminSendRow,
   AdminListingFlag,
   AdminPostcodeReview, AdminRecheckBudget, AdminSupplyGap,
+  AdminOpsState, AdminAlertsPipeline,
 } from "@/types/admin";
 
 type Query = Record<string, string | number | boolean | undefined>;
@@ -86,6 +87,10 @@ export const adminApi = {
   overridePostcode: (id: string, code: string) =>
     axiosClient.patch(`/admin/properties/${id}/postcode`, { code }).then((r) => r.data),
   supplyGaps: () => get<{ generatedAt: string; items: AdminSupplyGap[] }>("/admin/stats/supply-gaps"),
+  // Ops alerts and the alerts pipeline
+  ops: () => get<AdminOpsState>("/admin/ops"),
+  muteOps: (ruleKey: string) => axiosClient.post(`/admin/ops/${encodeURIComponent(ruleKey)}/mute`).then((r) => r.data),
+  alertsPipeline: (days: 7 | 30, geo: Query = {}) => get<AdminAlertsPipeline>("/admin/stats/alerts-pipeline", { ...geo, days }),
   sendReport: (sendId: string) => get<AdminSendReport>(`/admin/notifications/sends/${encodeURIComponent(sendId)}`),
   runJob: (name: string) => axiosClient.post(`/admin/jobs/${name}/run`, undefined, { timeout: 60000 }).then((r) => r.data),
   /** Runs every job that is due now, like the scheduler does. */

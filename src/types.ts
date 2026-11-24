@@ -117,7 +117,7 @@ export interface ApiSuccess<T> {
 
 export type AlertType =
   | 'new_listing' | 'listing_change' | 'enquiry' | 'expiring'
-  | 'review' | 'agent_report' | 'demand' | 'system';
+  | 'review' | 'agent_report' | 'demand' | 'announcement' | 'system';
 
 export type SwitchableAlertType = Exclude<AlertType, 'system'>;
 
@@ -132,6 +132,9 @@ export interface INotificationSettings {
   quietHours?:     { enabled: boolean, start: string, end: string },
   digestHour?:     number,
   types?:          Record<SwitchableAlertType, boolean>,
+  /** Announcements by push / email (opt-in; off by default). The inbox follows types.announcement. */
+  announcementPush?:  boolean,
+  announcementEmail?: boolean,
 }
 
 export interface IInboxItem {

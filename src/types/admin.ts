@@ -149,3 +149,56 @@ export interface AdminGeoOptions {
   level: "country" | "region" | "subregion" | "area";
   options: { value: string; label: string; count: number }[];
 }
+
+/** Result of accepting a send (custom alert, broadcast, or one-user notify). */
+export interface AdminSendResult {
+  sendId: string;
+  accepted: number;
+  status: "pending" | "done" | "failed";
+}
+
+export interface AdminSendPreview {
+  count: number;
+  sample: string[];
+  unmatched: string[];
+  ambiguous: { name: string; matches: number }[];
+  skippedSuspended: number;
+  byLanguage: Record<string, number>;
+  limits: { perMessage: number; perDay: number; confirmAbove: number; remainingToday: number };
+}
+
+export interface AdminSendRow {
+  _id: string;
+  sendId: string;
+  kind: "send" | "broadcast" | "single";
+  class: "announcement" | "system";
+  channels: string[];
+  message: { en: { title: string; body: string } };
+  adminName: string;
+  total: number;
+  cursor: number;
+  status: "pending" | "done" | "failed";
+  createdAt: string;
+}
+
+export interface AdminSendReport {
+  sendId: string;
+  kind: string;
+  class: string;
+  channels: string[];
+  title: string;
+  admin: string;
+  status: "pending" | "done" | "failed";
+  createdAt: string;
+  finishedAt: string | null;
+  recipients: number;
+  processed: number;
+  inbox: number;
+  push: Record<string, number>;
+  email: Record<string, number>;
+  opened: number;
+  openRate: number;
+  skippedBySettings: number;
+  skippedSuspended: number;
+  failed: number;
+}

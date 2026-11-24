@@ -12,7 +12,7 @@ import { IInboxItem } from '@/types';
 
 const TYPE_ICON: Record<string, string> = {
   new_listing: '🏠', listing_change: '✏️', enquiry: '💬', expiring: '⏳',
-  review: '⭐', agent_report: '📊', demand: '📈', system: '🔔',
+  review: '⭐', agent_report: '📊', demand: '📈', announcement: '📣', system: '🔔',
 };
 
 /** Alert links point at the public site; inside the app we follow just the path. */

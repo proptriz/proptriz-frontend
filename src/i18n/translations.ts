@@ -435,6 +435,10 @@ export interface Translations {
   alerts_type_review: string;
   alerts_type_agent_report: string;
   alerts_type_demand: string;
+  alerts_type_announcement: string;
+  alerts_announcement_hint: string;
+  alerts_announcement_push: string;
+  alerts_announcement_email: string;
   alerts_test_inbox: string;
   alerts_test_push_sent: string;
   alerts_test_push_off: string;
@@ -1129,6 +1133,10 @@ const en: Translations = {
   alerts_type_review: "Reviews",
   alerts_type_agent_report: "Agent reports",
   alerts_type_demand: "Demand in my area",
+  alerts_type_announcement: "News and announcements from Proptriz",
+  alerts_announcement_hint: "Announcements always appear in your inbox. Choose if you also want them by push or email.",
+  alerts_announcement_push: "Also send announcements by push",
+  alerts_announcement_email: "Also send announcements by email",
   alerts_test_inbox: "Inbox: delivered.",
   alerts_test_push_sent: "Push: sent to your devices.",
   alerts_test_push_off: "Push: switched off. Turn Push on above.",
@@ -1745,6 +1753,10 @@ const fr: Translations = {
   alerts_type_review: "Avis",
   alerts_type_agent_report: "Rapports d'agent",
   alerts_type_demand: "Demande dans ma zone",
+  alerts_type_announcement: "Actualités et annonces de Proptriz",
+  alerts_announcement_hint: "Les annonces apparaissent toujours dans votre boîte de réception. Choisissez si vous les voulez aussi par notification push ou par e-mail.",
+  alerts_announcement_push: "Recevoir aussi les annonces par notification push",
+  alerts_announcement_email: "Recevoir aussi les annonces par e-mail",
   alerts_test_inbox: "Boîte d'alertes : livré.",
   alerts_test_push_sent: "Push : envoyé à vos appareils.",
   alerts_test_push_off: "Push : désactivé. Activez Push ci-dessus.",
@@ -2360,6 +2372,10 @@ const sw: Translations = {
   alerts_type_review: "Maoni",
   alerts_type_agent_report: "Ripoti za wakala",
   alerts_type_demand: "Mahitaji katika eneo langu",
+  alerts_type_announcement: "Habari na matangazo kutoka Proptriz",
+  alerts_announcement_hint: "Matangazo huonekana kila mara kwenye kikasha chako. Chagua kama unayataka pia kwa arifa ya push au barua pepe.",
+  alerts_announcement_push: "Tuma matangazo pia kwa arifa ya push",
+  alerts_announcement_email: "Tuma matangazo pia kwa barua pepe",
   alerts_test_inbox: "Kikasha: imewasilishwa.",
   alerts_test_push_sent: "Push: imetumwa kwenye vifaa vyako.",
   alerts_test_push_off: "Push: imezimwa. Washa Push hapo juu.",

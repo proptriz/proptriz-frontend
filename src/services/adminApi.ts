@@ -7,6 +7,7 @@ import {
   AdminTickSummary,
   AdminGeoOptions,
   AdminSendPreview, AdminSendReport, AdminSendResult, AdminSendRow,
+  AdminListingFlag,
 } from "@/types/admin";
 
 type Query = Record<string, string | number | boolean | undefined>;
@@ -66,6 +67,14 @@ export const adminApi = {
   send: (body: object) =>
     axiosClient.post<AdminSendResult>("/admin/notifications/send", body, { timeout: 60000 }).then((r) => r.data),
   sends: (q: Query) => get<Paged<AdminSendRow>>("/admin/notifications/sends", q),
+  // Review queue (possible duplicates; postcode, mismatch and price flags later)
+  listingFlags: (q: Query) => get<Paged<AdminListingFlag>>("/admin/listing-flags", q),
+  hideDuplicate: (id: string, reason?: string) =>
+    axiosClient.post(`/admin/listing-flags/${id}/hide`, { reason }).then((r) => r.data),
+  keepDuplicate: (id: string, note?: string) =>
+    axiosClient.post(`/admin/listing-flags/${id}/keep`, { note }).then((r) => r.data),
+  dismissFlag: (id: string, note?: string) =>
+    axiosClient.post(`/admin/listing-flags/${id}/dismiss`, { note }).then((r) => r.data),
   sendReport: (sendId: string) => get<AdminSendReport>(`/admin/notifications/sends/${encodeURIComponent(sendId)}`),
   runJob: (name: string) => axiosClient.post(`/admin/jobs/${name}/run`, undefined, { timeout: 60000 }).then((r) => r.data),
   /** Runs every job that is due now, like the scheduler does. */

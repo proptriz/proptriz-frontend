@@ -12,6 +12,8 @@ export type CountMap = Record<string, number>;
 
 export interface AdminOverview {
   generatedAt: string;
+  /** The geography the numbers are limited to, or null for everywhere. */
+  geo?: Record<string, string> | null;
   users: {
     total: number; new7d: number; new30d: number; active7d: number; active30d: number;
     admins: number; suspended: number; onboardingCompleted: number;
@@ -31,6 +33,8 @@ export type SeriesMetric = "users" | "logins" | "properties" | "reviews" | "cont
 export interface AdminTimeseries {
   metric: SeriesMetric;
   days: number;
+  /** False when a geography was asked for but this metric is not split by place. */
+  geoApplied?: boolean;
   total: number;
   points: { date: string; count: number }[];
 }
@@ -69,6 +73,10 @@ export interface AdminJob {
 
 export interface AdminSystem {
   jobs: { healthy: boolean; items: AdminJob[] };
+  /** When the scheduler tick last ran (Cloudflare, the lazy sweep or "Run all due now"). */
+  lastTickAt?: string | null;
+  /** No tick for 15 minutes. */
+  tickStale?: boolean;
   postcode: {
     nigeriaListings: number; withPostcode: number; verified: number;
     usage14d: { day: string; kind: string; upstream: number; cacheHits: number; staleServed: number; failures: number }[];
@@ -127,4 +135,17 @@ export interface AdminLandmarkRow {
 export interface AdminAuditRow {
   _id: string; admin: string; admin_name: string; action: string;
   target_type: string; target_id?: string; details?: Record<string, unknown>; createdAt: string;
+}
+
+export interface AdminTickSummary {
+  startedAt: string;
+  durationMs: number;
+  budgetMs: number;
+  jobs: { name: string; status: "ok" | "failed" | "timeout" | "skipped"; reason?: string; error?: string; durationMs?: number }[];
+}
+
+export interface AdminGeoOptions {
+  parent: Record<string, string>;
+  level: "country" | "region" | "subregion" | "area";
+  options: { value: string; label: string; count: number }[];
 }

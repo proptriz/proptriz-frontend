@@ -6,7 +6,8 @@ import { FaUser, FaEnvelope, FaCamera } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { UserSettingsType, UserTypeEnum } from '@/types';
 import ToggleCollapse from '@/components/shared/ToggleCollapse';
-import { addOrUpdateUserSettings, getUserSettings } from '@/services/settingsApi';
+import { addOrUpdateUserSettings, getUserSettings, hasListingContact, safeNextPath } from '@/services/settingsApi';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { EmailInput, SelectInput, TextInput } from '@/components/shared/Input';
 import { PhoneInput } from '@/components/shared/PhoneInput';
@@ -23,6 +24,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
 // ─── Component ────────────────────────────────────────────────────────────────
 
 const EditProfile = () => {
+  const router = useRouter();
   const { authUser } = useContext(AppContext);
   const { t } = useLanguage();
 
@@ -90,8 +92,15 @@ const EditProfile = () => {
       setIsLoading(true);
       formData.phone    = normalizedPhone ?? "";
       formData.whatsapp = normalizedWhatsapp ?? "";
-      await addOrUpdateUserSettings(formData, photo);
+      const saved = await addOrUpdateUserSettings(formData, photo);
       toast.success(t("ep_updated"));
+      // Came here from "add a listing" (?next=/property/add): go back once there is a way to be reached.
+      // Uses the saved profile: the server may have filled the email from the account.
+      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+      if (next) {
+        if (hasListingContact(saved)) router.push(next);
+        else toast.warn(t("add_contact_body"));
+      }
     } catch (error:any) {
       toast.error(error.message || t("ep_failed"));
     } finally {

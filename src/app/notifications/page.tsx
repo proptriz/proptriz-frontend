@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/shared/Header';
+import Footer from '@/components/shared/Footer';
 import Splash from '@/components/shared/Splash';
 import { useAuth } from '@/context/AppContextProvider';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -67,7 +68,9 @@ export default function NotificationsInboxPage() {
 
   return (
     <main
-      className="w-full h-full md:max-w-[650px] mx-auto pb-10"
+      // min-h-full (not h-full) so the background grows with the list; pb-24
+      // keeps the last item clear of the fixed Footer.
+      className="w-full min-h-full md:max-w-[650px] mx-auto pb-24"
       style={{ background: '#f5f7f9', fontFamily: "'DM Sans', sans-serif" }}
     >
       <Header />
@@ -137,6 +140,8 @@ export default function NotificationsInboxPage() {
           </button>
         )}
       </div>
+
+      <Footer />
     </main>
   );
 }

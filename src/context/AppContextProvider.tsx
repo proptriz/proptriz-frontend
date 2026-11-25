@@ -129,7 +129,8 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
     setAuthToken("");
     setRequiresOnboarding(false);
     try {
-      await axiosClient.post("/users/logout"); // clears the httpOnly cookie
+      // clears the httpOnly cookie; a failure is logged, not shown in the error overlay
+      await axiosClient.post("/users/logout", undefined, { skipErrorOverlay: true });
     } catch (error) {
       logger.warn("Sign-out request failed; local session cleared anyway.", error);
     }

@@ -10,6 +10,7 @@ import { BrandLogo } from "@/components/shared/BrandLogo";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { LOCALE_META } from "@/i18n/translations";
 import { useUnreadAlerts } from "@/hooks/useUnreadAlerts";
+import MenuLinks from "@/components/shared/MenuLinks";
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -18,20 +19,6 @@ const Header: React.FC = () => {
   const { authUser }            = useContext(AppContext);
   const { t, locale, openPicker } = useLanguage();
   const { count: unreadAlerts } = useUnreadAlerts();
-
-  // Menu items — labels come from the translation table.
-  // The Language entry also shows the active locale flag + name for instant
-  // feedback without opening the picker.
-  const MENU_ITEMS = [
-    { icon: "✏️", labelKey: "menu_edit_profile"  as const, link: "/profile/edit",         action: undefined          },
-    { icon: "🏠", labelKey: "menu_list_property" as const, link: "/property/add",          action: undefined          },
-    { icon: "🤝", labelKey: "menu_become_agent"  as const, link: "#",  action: undefined          },
-    { icon: "🔔", labelKey: "alerts_inbox_title" as const, link: "/notifications",         action: undefined          },
-    { icon: "⚙️", labelKey: "menu_notifications" as const, link: "/profile/notifications", action: undefined      },
-    { icon: "🔒", labelKey: "menu_privacy"       as const, link: "/privacy-policy",        action: undefined          },
-    { icon: "📋", labelKey: "menu_terms"         as const, link: "/terms-of-service",      action: undefined          },
-    { icon: "❓", labelKey: "menu_faq"           as const, link: "/profile/faq",           action: undefined          },
-  ] as const;
 
   const localeMeta = LOCALE_META[locale];
 
@@ -147,25 +134,7 @@ const Header: React.FC = () => {
 
         {/* Menu items */}
         <nav className="flex flex-col gap-0.5 my-2">
-          {MENU_ITEMS.map((item) => (
-            <Link
-              key={item.link}
-              href={item.link}
-              onClick={() => setShowMenu(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl
-                         hover:bg-[#e0f0f5] transition-colors"
-            >
-              <div
-                className="w-8 h-8 rounded-[10px] flex items-center justify-center
-                           text-[15px] flex-shrink-0 bg-[#e0f0f5] text-[#1e5f74]"
-              >
-                {item.icon}
-              </div>
-              <span className="text-[13px] font-semibold text-[#111827]">
-                {t(item.labelKey)}
-              </span>
-            </Link>
-          ))}
+          <MenuLinks unreadAlerts={unreadAlerts} onNavigate={() => setShowMenu(false)}>
 
           {authUser?.role === "admin" && (
             <Link
@@ -206,6 +175,7 @@ const Header: React.FC = () => {
               {localeMeta.nativeName}
             </span>
           </button>
+          </MenuLinks>
         </nav>
 
         {/* Footer actions */}

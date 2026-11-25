@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import PropertyDetailsClient from "@/components/PropertyDetailsClient";
+import Header from "@/components/shared/Header";
 import { getPropertyById } from "@/services/propertyApi";
 
 const getPropertyCached = cache(async (id: string) => {
@@ -123,9 +124,14 @@ export default async function Page({ params }: PageProps) {
   const { id } = await params;
   const property = await getPropertyCached(id);
 
-  return property? 
-    <PropertyDetailsClient property={property} /> :
-    <div>
-      No property Found
-    </div>;
+  return (
+    <>
+      <Header />
+      {property ? (
+        <PropertyDetailsClient property={property} />
+      ) : (
+        <div>No property Found</div>
+      )}
+    </>
+  );
 }

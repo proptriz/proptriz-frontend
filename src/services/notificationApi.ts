@@ -28,7 +28,7 @@ export const notificationsApi = {
       platform: 'web',
       appVersion: APP_VERSION,
       language,
-    }),
+    }, { skipErrorOverlay: true }), // background registration, retried on next visit
 
   // Only the fields that are passed are changed on the server.
   savePreferences: (data: Partial<INotificationSettings>) =>
@@ -38,7 +38,9 @@ export const notificationsApi = {
 
   listInbox: (cursor?: string | null, limit = 20) =>
     axiosClient.get<InboxPage>('/notifications', { params: { limit, cursor: cursor || undefined } }),
-  getUnreadCount: () => axiosClient.get<{ unreadCount: number }>('/notifications/unread-count'),
+  // Background badge polling: never worth the error overlay.
+  getUnreadCount: () =>
+    axiosClient.get<{ unreadCount: number }>('/notifications/unread-count', { skipErrorOverlay: true }),
   markRead: (body: { ids: string[] } | { all: true }) => axiosClient.post('/notifications/read', body),
   recordInboxOpen: (id: string) => axiosClient.post(`/notifications/${id}/open`),
 

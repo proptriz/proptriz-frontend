@@ -108,7 +108,7 @@ const PropertyDetailsClient = ({ property }: { property: PropertyType }) => {
   // ── Loading / error states ────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-[#f7f8fa]">
+      <div className="flex items-center justify-center min-h-[60vh] bg-[#f7f8fa]">
         <div className="text-center">
           <div className="w-10 h-10 border-4 border-[#e0f0f5] border-t-[#1e5f74]
                           rounded-full animate-spin mx-auto mb-3" />
@@ -120,7 +120,7 @@ const PropertyDetailsClient = ({ property }: { property: PropertyType }) => {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen gap-3 p-6">
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 p-6">
         <p className="text-5xl">😕</p>
         <p className="text-[#111827] font-bold text-lg">{t("detail_error")}</p>
         <p className="text-sm text-[#9ca3af] text-center">{error}</p>

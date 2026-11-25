@@ -87,7 +87,7 @@ export default function SavedSearchesPage() {
 
   return (
     <main
-      className="w-full h-full md:max-w-[650px] mx-auto pb-10"
+      className="w-full min-h-full md:max-w-[650px] mx-auto pb-10"
       style={{ background: '#f5f7f9', fontFamily: "'DM Sans', sans-serif" }}
     >
       <Header />

@@ -28,12 +28,12 @@ const CHANNELS: ChannelMeta[] = [
 ];
 
 const ALERT_TYPE_KEYS = [
-  'new_listing', 'listing_change', 'enquiry', 'expiring', 'review', 'agent_report', 'demand',
+  'new_listing', 'listing_change', 'enquiry', 'expiring', 'review', 'agent_report', 'demand', 'announcement',
 ] as const satisfies readonly SwitchableAlertType[];
 
 const DEFAULT_TYPES: Record<SwitchableAlertType, boolean> = {
   new_listing: true, listing_change: true, enquiry: true, expiring: true,
-  review: true, agent_report: true, demand: true,
+  review: true, agent_report: true, demand: true, announcement: true,
 };
 
 const FALLBACK_ZONES = ['Africa/Lagos', 'Africa/Nairobi', 'Africa/Accra', 'Africa/Johannesburg', 'Europe/London', 'Europe/Paris', 'America/New_York', 'Asia/Dubai', 'UTC'];
@@ -232,6 +232,9 @@ export function NotificationSettingsPage() {
   const [quiet, setQuiet]         = useState({ enabled: true, start: '21:00', end: '07:00' });
   const [digestHour, setDigestHour] = useState(8);
   const [types, setTypes]         = useState<Record<SwitchableAlertType, boolean>>(DEFAULT_TYPES);
+  // Announcements reach the inbox; push and email only if the person opts in here.
+  const [announcementPush, setAnnouncementPush]   = useState(false);
+  const [announcementEmail, setAnnouncementEmail] = useState(false);
 
   const [pushError, setPushError] = useState<PushFailure | null>(null);
   const [testing, setTesting]     = useState(false);
@@ -267,6 +270,8 @@ export function NotificationSettingsPage() {
     if (settings.quietHours) setQuiet(settings.quietHours);
     if (typeof settings.digestHour === 'number') setDigestHour(settings.digestHour);
     if (settings.types) setTypes({ ...DEFAULT_TYPES, ...settings.types });
+    setAnnouncementPush(!!settings.announcementPush);
+    setAnnouncementEmail(!!settings.announcementEmail);
   }, [settings]);
 
   const emailError    = useMemo(() => (channels.email    ? validateEmail(email)       : null), [channels.email, email]);
@@ -379,6 +384,8 @@ export function NotificationSettingsPage() {
         quietHours:      quiet,
         digestHour,
         types,
+        announcementPush,
+        announcementEmail,
       });
       const saved = (res.data?.settings ?? res.data) as INotificationSettings;
       setSettings(saved); // propagates the new configured-state to every consumer of the hook
@@ -575,6 +582,19 @@ export function NotificationSettingsPage() {
               <Switch checked={types[key]} onChange={() => setTypes((p) => ({ ...p, [key]: !p[key] }))} />
             </div>
           ))}
+          {types.announcement && (
+            <div className="rounded-xl px-3 py-2.5 space-y-2" style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border)' }}>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{t('alerts_announcement_hint')}</p>
+              <div className="flex items-center justify-between">
+                <span className="text-sm pr-3" style={{ color: 'var(--text-primary)' }}>{t('alerts_announcement_push')}</span>
+                <Switch checked={announcementPush} onChange={() => setAnnouncementPush((v) => !v)} />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm pr-3" style={{ color: 'var(--text-primary)' }}>{t('alerts_announcement_email')}</span>
+                <Switch checked={announcementEmail} onChange={() => setAnnouncementEmail((v) => !v)} />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer actions */}

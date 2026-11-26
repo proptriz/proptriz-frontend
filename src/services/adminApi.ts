@@ -6,6 +6,10 @@ import {
   AdminUserRow, Paged, SeriesMetric,
   AdminTickSummary,
   AdminGeoOptions,
+  AdminSendPreview, AdminSendReport, AdminSendResult, AdminSendRow,
+  AdminListingFlag,
+  AdminPostcodeReview, AdminRecheckBudget, AdminSupplyGap,
+  AdminOpsState, AdminAlertsPipeline,
 } from "@/types/admin";
 
 type Query = Record<string, string | number | boolean | undefined>;
@@ -38,7 +42,7 @@ export const adminApi = {
     axiosClient.post(`/admin/users/${id}/suspend`, { reason, hideListings }).then((r) => r.data),
   unsuspend: (id: string) => axiosClient.post(`/admin/users/${id}/unsuspend`).then((r) => r.data),
   notifyUser: (id: string, msg: { title: string; body: string; path?: string }) =>
-    axiosClient.post(`/admin/users/${id}/notify`, msg).then((r) => r.data),
+    axiosClient.post<AdminSendResult>(`/admin/users/${id}/notify`, msg).then((r) => r.data),
 
   // Properties
   properties: (q: Query) => get<Paged<AdminPropertyRow>>("/admin/properties", q),
@@ -56,8 +60,38 @@ export const adminApi = {
   deleteLandmark: (id: string) => axiosClient.delete(`/admin/landmarks/${id}`).then((r) => r.data),
 
   // Notifications, jobs, audit
-  broadcast: (msg: { title: string; body: string; path?: string }) =>
-    axiosClient.post("/admin/notifications/broadcast", msg, { timeout: 60000 }).then((r) => r.data),
+  /** Everyone active. An announcement unless serviceMessage is ticked and confirm is "SERVICE MESSAGE". */
+  broadcast: (msg: { title: string; body: string; path?: string; sendId?: string; serviceMessage?: boolean; confirm?: string }) =>
+    axiosClient.post<AdminSendResult>("/admin/notifications/broadcast", msg, { timeout: 60000 }).then((r) => r.data),
+  // Custom alerts to chosen users (body built by services/adminSendForm.ts)
+  previewSend: (body: object) =>
+    axiosClient.post<AdminSendPreview>("/admin/notifications/preview", body, { timeout: 30000 }).then((r) => r.data),
+  send: (body: object) =>
+    axiosClient.post<AdminSendResult>("/admin/notifications/send", body, { timeout: 60000 }).then((r) => r.data),
+  sends: (q: Query) => get<Paged<AdminSendRow>>("/admin/notifications/sends", q),
+  // Review queue (possible duplicates; postcode, mismatch and price flags later)
+  listingFlags: (q: Query) => get<Paged<AdminListingFlag>>("/admin/listing-flags", q),
+  hideDuplicate: (id: string, reason?: string) =>
+    axiosClient.post(`/admin/listing-flags/${id}/hide`, { reason }).then((r) => r.data),
+  keepDuplicate: (id: string, note?: string) =>
+    axiosClient.post(`/admin/listing-flags/${id}/keep`, { note }).then((r) => r.data),
+  dismissFlag: (id: string, note?: string) =>
+    axiosClient.post(`/admin/listing-flags/${id}/dismiss`, { note }).then((r) => r.data),
+  // Postcode review (Nigerian listings)
+  postcodeReview: (q: Query) => get<AdminPostcodeReview>("/admin/postcode/review", q),
+  recheckBudget: () => get<AdminRecheckBudget>("/admin/postcode/recheck-budget"),
+  recheckPostcode: (id: string) =>
+    axiosClient.post(`/admin/properties/${id}/postcode/recheck`, undefined, { timeout: 30000 }).then((r) => r.data),
+  recheckPostcodes: (ids: string[]) =>
+    axiosClient.post<{ results: { id: string; ok: boolean; error?: string }[]; remaining: number }>("/admin/properties/postcode/recheck", { ids }, { timeout: 60000 }).then((r) => r.data),
+  overridePostcode: (id: string, code: string) =>
+    axiosClient.patch(`/admin/properties/${id}/postcode`, { code }).then((r) => r.data),
+  supplyGaps: () => get<{ generatedAt: string; items: AdminSupplyGap[] }>("/admin/stats/supply-gaps"),
+  // Ops alerts and the alerts pipeline
+  ops: () => get<AdminOpsState>("/admin/ops"),
+  muteOps: (ruleKey: string) => axiosClient.post(`/admin/ops/${encodeURIComponent(ruleKey)}/mute`).then((r) => r.data),
+  alertsPipeline: (days: 7 | 30, geo: Query = {}) => get<AdminAlertsPipeline>("/admin/stats/alerts-pipeline", { ...geo, days }),
+  sendReport: (sendId: string) => get<AdminSendReport>(`/admin/notifications/sends/${encodeURIComponent(sendId)}`),
   runJob: (name: string) => axiosClient.post(`/admin/jobs/${name}/run`, undefined, { timeout: 60000 }).then((r) => r.data),
   /** Runs every job that is due now, like the scheduler does. */
   runDueJobs: () => axiosClient.post<AdminTickSummary>("/admin/jobs/tick", undefined, { timeout: 60000 }).then((r) => r.data),

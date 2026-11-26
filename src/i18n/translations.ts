@@ -442,6 +442,10 @@ export interface Translations {
   alerts_type_review: string;
   alerts_type_agent_report: string;
   alerts_type_demand: string;
+  alerts_type_announcement: string;
+  alerts_announcement_hint: string;
+  alerts_announcement_push: string;
+  alerts_announcement_email: string;
   alerts_test_inbox: string;
   alerts_test_push_sent: string;
   alerts_test_push_off: string;
@@ -507,6 +511,13 @@ export interface Translations {
   add_contact_title: string;
   add_contact_body: string;
   add_contact_cta: string;
+  add_dup_title: string;
+  add_dup_body: string;
+  add_dup_view: string;
+  add_dup_edit: string;
+  add_dup_continue: string;
+  add_dup_confirm_needed: string;
+  add_limit_reached: string;
   saved_count_over: string;
   saved_more_interest: string;
   saved_more_thanks: string;
@@ -1141,6 +1152,10 @@ const en: Translations = {
   alerts_type_review: "Reviews",
   alerts_type_agent_report: "Agent reports",
   alerts_type_demand: "Demand in my area",
+  alerts_type_announcement: "News and announcements from Proptriz",
+  alerts_announcement_hint: "Announcements always appear in your inbox. Choose if you also want them by push or email.",
+  alerts_announcement_push: "Also send announcements by push",
+  alerts_announcement_email: "Also send announcements by email",
   alerts_test_inbox: "Inbox: delivered.",
   alerts_test_push_sent: "Push: sent to your devices.",
   alerts_test_push_off: "Push: switched off. Turn Push on above.",
@@ -1206,6 +1221,13 @@ const en: Translations = {
   add_contact_title: "Add a way to reach you",
   add_contact_body: "Before you list a property, add a phone number, WhatsApp number or email to your profile so people can contact you.",
   add_contact_cta: "Add contact details",
+  add_dup_title: "You already have a similar listing",
+  add_dup_body: "Edit it, renew it, or continue if this is a different unit.",
+  add_dup_view: "View",
+  add_dup_edit: "Edit or renew",
+  add_dup_continue: "This is a different unit, publish it",
+  add_dup_confirm_needed: "Tick “This is a different unit” to publish, or edit your existing listing.",
+  add_limit_reached: "You have reached today's limit of new listings. Try again tomorrow.",
   saved_count_over: "{used} saved. New searches are limited to {max}; delete some to add another.",
   saved_more_interest: "Want more saved searches? Tell us",
   saved_more_thanks: "Thanks, noted. We will let you know.",
@@ -1763,6 +1785,10 @@ const fr: Translations = {
   alerts_type_review: "Avis",
   alerts_type_agent_report: "Rapports d'agent",
   alerts_type_demand: "Demande dans ma zone",
+  alerts_type_announcement: "Actualités et annonces de Proptriz",
+  alerts_announcement_hint: "Les annonces apparaissent toujours dans votre boîte de réception. Choisissez si vous les voulez aussi par notification push ou par e-mail.",
+  alerts_announcement_push: "Recevoir aussi les annonces par notification push",
+  alerts_announcement_email: "Recevoir aussi les annonces par e-mail",
   alerts_test_inbox: "Boîte d'alertes : livré.",
   alerts_test_push_sent: "Push : envoyé à vos appareils.",
   alerts_test_push_off: "Push : désactivé. Activez Push ci-dessus.",
@@ -1828,6 +1854,13 @@ const fr: Translations = {
   add_contact_title: "Ajoutez un moyen de vous joindre",
   add_contact_body: "Avant de publier une annonce, ajoutez un numéro de téléphone, un numéro WhatsApp ou une adresse e-mail à votre profil pour que l’on puisse vous contacter.",
   add_contact_cta: "Ajouter mes coordonnées",
+  add_dup_title: "Vous avez déjà une annonce similaire",
+  add_dup_body: "Modifiez-la, renouvelez-la, ou continuez s’il s’agit d’un autre logement.",
+  add_dup_view: "Voir",
+  add_dup_edit: "Modifier ou renouveler",
+  add_dup_continue: "C’est un autre logement, publier",
+  add_dup_confirm_needed: "Cochez « C’est un autre logement » pour publier, ou modifiez votre annonce existante.",
+  add_limit_reached: "Vous avez atteint la limite de nouvelles annonces pour aujourd’hui. Réessayez demain.",
   saved_count_over: "{used} enregistrées. Les nouvelles recherches sont limitées à {max} ; supprimez-en pour en ajouter une.",
   saved_more_interest: "Vous voulez plus de recherches enregistrées ? Dites-le-nous",
   saved_more_thanks: "Merci, c’est noté. Nous vous tiendrons au courant.",
@@ -2384,6 +2417,10 @@ const sw: Translations = {
   alerts_type_review: "Maoni",
   alerts_type_agent_report: "Ripoti za wakala",
   alerts_type_demand: "Mahitaji katika eneo langu",
+  alerts_type_announcement: "Habari na matangazo kutoka Proptriz",
+  alerts_announcement_hint: "Matangazo huonekana kila mara kwenye kikasha chako. Chagua kama unayataka pia kwa arifa ya push au barua pepe.",
+  alerts_announcement_push: "Tuma matangazo pia kwa arifa ya push",
+  alerts_announcement_email: "Tuma matangazo pia kwa barua pepe",
   alerts_test_inbox: "Kikasha: imewasilishwa.",
   alerts_test_push_sent: "Push: imetumwa kwenye vifaa vyako.",
   alerts_test_push_off: "Push: imezimwa. Washa Push hapo juu.",
@@ -2449,6 +2486,13 @@ const sw: Translations = {
   add_contact_title: "Ongeza njia ya kukufikia",
   add_contact_body: "Kabla ya kutangaza mali, ongeza namba ya simu, namba ya WhatsApp au barua pepe kwenye wasifu wako ili watu waweze kuwasiliana nawe.",
   add_contact_cta: "Ongeza mawasiliano",
+  add_dup_title: "Tayari una tangazo linalofanana",
+  add_dup_body: "Lihariri, lihuishe, au endelea kama hii ni nyumba nyingine.",
+  add_dup_view: "Tazama",
+  add_dup_edit: "Hariri au huisha",
+  add_dup_continue: "Hii ni nyumba nyingine, ichapishe",
+  add_dup_confirm_needed: "Weka alama kwenye “Hii ni nyumba nyingine” ili kuchapisha, au hariri tangazo lako lililopo.",
+  add_limit_reached: "Umefikia kikomo cha matangazo mapya kwa leo. Jaribu tena kesho.",
   saved_count_over: "{used} zimehifadhiwa. Utafutaji mpya una kikomo cha {max}; futa baadhi ili kuongeza mwingine.",
   saved_more_interest: "Unataka utafutaji zaidi uliohifadhiwa? Tuambie",
   saved_more_thanks: "Asante, tumepokea. Tutakujulisha.",

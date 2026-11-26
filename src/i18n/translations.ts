@@ -395,6 +395,13 @@ export interface Translations {
   menu_faq:             string;
   menu_language:        string;
   menu_notifications:   string;
+  menu_home:            string;
+  menu_logout:          string;
+  // ── Request error overlay (shown when a backend call fails) ────────────────
+  reqerr_title:         string;
+  reqerr_network:       string;
+  reqerr_server:        string;
+  reqerr_dismiss:       string;
   alerts_inbox_title: string;
   alerts_inbox_empty: string;
   alerts_mark_all_read: string;
@@ -1099,7 +1106,12 @@ const en: Translations = {
   menu_list_property: "List New Property", menu_become_agent: "Become an Agent",
   menu_privacy: "Privacy Policy", menu_terms: "Terms of Service",
   menu_faq: "FAQ", menu_language: "Language",
-  menu_notifications: "Notifications",
+  menu_notifications: "Notification settings",
+  menu_home: "Home", menu_logout: "Log out",
+  reqerr_title: "Something went wrong",
+  reqerr_network: "We couldn't reach the server. Check your connection and try again.",
+  reqerr_server: "The server couldn't complete your request. Please try again.",
+  reqerr_dismiss: "Dismiss",
   alerts_inbox_title: "Alerts",
   alerts_inbox_empty: "No alerts yet. New listings and enquiries will show up here.",
   alerts_mark_all_read: "Mark all as read",
@@ -1726,7 +1738,13 @@ const fr: Translations = {
   menu_list_property: "Ajouter un bien", menu_become_agent: "Devenir agent",
   menu_privacy: "Politique de confidentialité", menu_terms: "Conditions d'utilisation",
   menu_faq: "FAQ", menu_language: "Langue",
-  menu_notifications: "Notifications",
+  // NEEDS NATIVE REVIEW (fr): menu_notifications, menu_home, menu_logout, reqerr_*
+  menu_notifications: "Paramètres de notification",
+  menu_home: "Accueil", menu_logout: "Se déconnecter",
+  reqerr_title: "Une erreur est survenue",
+  reqerr_network: "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+  reqerr_server: "Le serveur n'a pas pu traiter votre demande. Veuillez réessayer.",
+  reqerr_dismiss: "Fermer",
   alerts_inbox_title: "Alertes",
   alerts_inbox_empty: "Aucune alerte pour le moment. Les nouvelles annonces et demandes apparaîtront ici.",
   alerts_mark_all_read: "Tout marquer comme lu",
@@ -2352,7 +2370,13 @@ const sw: Translations = {
   menu_list_property: "Ongeza Mali", menu_become_agent: "Kuwa Wakala",
   menu_privacy: "Sera ya Faragha", menu_terms: "Masharti ya Huduma",
   menu_faq: "Maswali", menu_language: "Lugha",
-  menu_notifications: "Arifa",
+  // NEEDS NATIVE REVIEW (sw): menu_notifications, menu_home, menu_logout, reqerr_*
+  menu_notifications: "Mipangilio ya Arifa",
+  menu_home: "Nyumbani", menu_logout: "Toka",
+  reqerr_title: "Kitu kilienda vibaya",
+  reqerr_network: "Imeshindikana kufikia seva. Angalia muunganisho wako kisha ujaribu tena.",
+  reqerr_server: "Seva haikuweza kukamilisha ombi lako. Tafadhali jaribu tena.",
+  reqerr_dismiss: "Funga",
   alerts_inbox_title: "Arifa",
   alerts_inbox_empty: "Hakuna arifa bado. Matangazo mapya na maswali yataonekana hapa.",
   alerts_mark_all_read: "Weka zote kuwa zimesomwa",

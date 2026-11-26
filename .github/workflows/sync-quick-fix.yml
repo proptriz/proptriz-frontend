@@ -1,0 +1,50 @@
+# Keeps the `quick-fix` branch up to date with `dev`.
+# Every push to dev (normally a merged PR) is merged into quick-fix and pushed.
+# A conflict fails the job with the conflicting files listed; nothing is
+# force-pushed, so quick-fix is left exactly as it was until someone merges by hand.
+name: Sync quick-fix with dev
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-quick-fix
+  cancel-in-progress: false
+
+jobs:
+  merge-dev-into-quick-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out quick-fix
+        uses: actions/checkout@v4
+        with:
+          ref: quick-fix
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge dev into quick-fix
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin dev
+          if git merge-base --is-ancestor origin/dev HEAD; then
+            echo "quick-fix already contains dev ($(git rev-parse --short origin/dev)); nothing to do."
+            exit 0
+          fi
+
+          if ! git merge --no-edit origin/dev -m "Merge dev into quick-fix"; then
+            echo "::error title=Merge conflict::dev could not be merged into quick-fix automatically. Merge it by hand and push. Conflicting files:"
+            git diff --name-only --diff-filter=U | sed 's/^/  - /'
+            git merge --abort
+            exit 1
+          fi
+
+      - name: Push quick-fix
+        run: git push origin HEAD:quick-fix

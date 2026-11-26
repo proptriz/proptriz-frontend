@@ -10,6 +10,7 @@ import { LanguageProvider } from "@/i18n/LanguageContext";
 import LanguagePickerModal  from "@/components/LanguagePickerModal";
 import PushBootstrap from "@/components/PushBootstrap";
 import AccountSuspendedNotice from "@/components/AccountSuspendedNotice";
+import RequestErrorOverlay from "@/components/RequestErrorOverlay";
 
 import "leaflet/dist/leaflet.css";
 import "leaflet-routing-machine/dist/leaflet-routing-machine.css";
@@ -148,6 +149,9 @@ export default function RootLayout({
 
             {/* Explains a sign-out caused by a suspended account */}
             <AccountSuspendedNotice />
+
+            {/* Network / server errors from any API call, with Retry */}
+            <RequestErrorOverlay />
 
             <ToastContainer
               position="bottom-center"

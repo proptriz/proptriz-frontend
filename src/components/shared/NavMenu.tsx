@@ -6,21 +6,10 @@ import Image from "next/image";
 import { SlMenu } from "react-icons/sl";
 import Popup from "@/components/shared/Popup";
 import { AppContext } from "@/context/AppContextProvider";
+import MenuLinks from "@/components/shared/MenuLinks";
+import { useUnreadAlerts } from "@/hooks/useUnreadAlerts";
 
-// ─── Menu items ───────────────────────────────────────────────────────────────
-// Shared across Header and ProfileTransaction.
-// Keep sorted by frequency of use.
-
-const MENU_ITEMS = [
-  { icon: "🏠", title: "Home",  link: "/"         },
-  { icon: "👤", title: "My Profile",         link: "/profile"              },
-  { icon: "✏️", title: "Edit Profile",       link: "/profile/edit"         },
-  { icon: "🏠", title: "List New Property",  link: "/property/add"         },
-  { icon: "🤝", title: "Become an Agent",    link: "/profile/become-agent" },
-  { icon: "🔒", title: "Privacy Policy",     link: "/privacy-policy"       },
-  { icon: "📋", title: "Terms of Service",   link: "/terms-of-service"     },
-  { icon: "❓", title: "FAQ",                link: "/profile/faq"          },
-];
+// Menu entries come from the shared MENU_ITEMS (src/constants/menu.ts) via MenuLinks.
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -72,6 +61,7 @@ export default function NavMenu({
 }: NavMenuProps) {
   const [open, setOpen]   = useState(false);
   const { authUser }      = useContext(AppContext);
+  const { count: unreadAlerts } = useUnreadAlerts();
 
   const resolvedAvatar      = avatarSrc    ?? authUser?.avatar       ?? "/logo.png";
   const resolvedDisplayName = displayName  ?? authUser?.display_name ?? "Guest";
@@ -197,25 +187,7 @@ export default function NavMenu({
 
         {/* Menu items */}
         <nav className="flex flex-col gap-0.5 my-2">
-          {MENU_ITEMS.map((item) => (
-            <Link
-              key={item.link}
-              href={item.link}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl
-                         hover:bg-[#e0f0f5] transition-colors"
-            >
-              <div
-                className="w-8 h-8 rounded-[10px] flex items-center justify-center
-                           text-[15px] flex-shrink-0 bg-[#e0f0f5] text-[#1e5f74]"
-              >
-                {item.icon}
-              </div>
-              <span className="text-[13px] font-semibold text-[#111827]">
-                {item.title}
-              </span>
-            </Link>
-          ))}
+          <MenuLinks unreadAlerts={unreadAlerts} onNavigate={() => setOpen(false)} />
         </nav>
 
         {/* Footer actions */}

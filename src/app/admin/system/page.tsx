@@ -7,10 +7,11 @@ import { AdminAuditRow, AdminSystem, Paged } from "@/types/admin";
 import {
   Badge, Button, Card, ErrorNote, Loading, PageTitle, Pager, Select, StatTile, Table, fmt, fmtDate, statusTone,
 } from "@/components/admin/ui";
+import { OpsRulesCard } from "@/components/admin/OpsPanels";
 
 const ACTIONS = [
   "user.role", "user.suspend", "user.unsuspend", "property.status", "property.delete", "property.expire_stale",
-  "review.delete", "landmark.delete", "notification.send", "notification.broadcast", "job.run",
+  "review.delete", "landmark.delete", "notification.send", "notification.broadcast", "notification.send_batch", "property.duplicate_hide", "property.duplicate_keep", "listing_flag.dismiss", "property.postcode_recheck", "property.postcode_override", "ops.mute", "job.run",
 ];
 
 export default function AdminSystemPage() {
@@ -105,6 +106,8 @@ export default function AdminSystemPage() {
               ))}
             </Table>
           </Card>
+
+          <OpsRulesCard />
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <StatTile label="Nigerian listings" value={fmt(sys.postcode.nigeriaListings)} />

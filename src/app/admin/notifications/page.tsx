@@ -7,6 +7,9 @@ import { AdminNotificationStats } from "@/types/admin";
 import {
   Button, Card, ConfirmDialog, ErrorNote, Loading, PageTitle, RankedBars, Select, StatTile, fmt, inputCls,
 } from "@/components/admin/ui";
+import SendToUsersCard from "@/components/admin/SendToUsersCard";
+import { AlertsPipelineCard } from "@/components/admin/OpsPanels";
+import { newSendId } from "@/services/adminSendForm";
 
 export default function AdminNotificationsPage() {
   const [days, setDays] = useState("30");
@@ -15,6 +18,9 @@ export default function AdminNotificationsPage() {
   const [msg, setMsg] = useState({ title: "", body: "", path: "" });
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  // A service message cannot be switched off; the admin ticks it and types SERVICE MESSAGE.
+  const [service, setService] = useState(false);
+  const [serviceTyped, setServiceTyped] = useState("");
 
   const load = useCallback(async () => {
     setError(null);
@@ -26,10 +32,15 @@ export default function AdminNotificationsPage() {
   const send = async () => {
     setBusy(true);
     try {
-      const res = await adminApi.broadcast({ ...msg, path: msg.path.trim() || undefined });
-      toast.success(`Sent to ${fmt(res.inbox)} inboxes and ${fmt(res.push.successCount)} devices`);
+      const res = await adminApi.broadcast({
+        ...msg, path: msg.path.trim() || undefined, sendId: newSendId(),
+        ...(service ? { serviceMessage: true, confirm: serviceTyped } : {}),
+      });
+      toast.success(`Accepted for ${fmt(res.accepted)} people${res.status === "pending" ? "; the rest goes out in the next few minutes" : ""}`);
       setConfirm(false);
       setMsg({ title: "", body: "", path: "" });
+      setService(false);
+      setServiceTyped("");
       load();
     } catch (err) {
       toast.error(adminError(err, "Broadcast failed"));
@@ -38,7 +49,8 @@ export default function AdminNotificationsPage() {
     }
   };
 
-  const valid = msg.title.trim() && msg.body.trim() && (!msg.path || msg.path.startsWith("/"));
+  const valid = msg.title.trim() && msg.body.trim() && (!msg.path || msg.path.startsWith("/"))
+    && (!service || serviceTyped.trim().toUpperCase() === "SERVICE MESSAGE");
 
   return (
     <>
@@ -68,10 +80,15 @@ export default function AdminNotificationsPage() {
         </>
       )}
 
+      <AlertsPipelineCard />
+
+      <SendToUsersCard />
+
       <Card title="Broadcast to all users" className="max-w-2xl">
         <p className="text-xs text-gray-600 mb-3">
-          Puts a message in every active user&apos;s inbox and pushes it to devices of people who turned push on.
-          No email is sent. Quiet hours are not applied, so use this sparingly.
+          An announcement to every active user: it goes to the inbox of everyone who has not switched announcements off,
+          and by push only to people who opted in to announcement pushes. No email. Quiet hours apply.
+          Delivery and opens appear under &quot;Sent messages&quot;.
         </p>
         <div className="flex flex-col gap-2">
           <input className={inputCls} placeholder="Title" maxLength={120} value={msg.title}
@@ -80,6 +97,14 @@ export default function AdminNotificationsPage() {
             onChange={(e) => setMsg({ ...msg, body: e.target.value })} aria-label="Broadcast message" />
           <input className={inputCls} placeholder="Link path, e.g. /explore (optional)" value={msg.path}
             onChange={(e) => setMsg({ ...msg, path: e.target.value })} aria-label="Link path" />
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={service} onChange={(e) => setService(e.target.checked)} />
+            Service message (cannot be switched off, for account or service matters only)
+          </label>
+          {service && (
+            <input className={inputCls} placeholder="Type SERVICE MESSAGE to confirm" value={serviceTyped}
+              onChange={(e) => setServiceTyped(e.target.value)} aria-label="Confirm service message" />
+          )}
           <div><Button disabled={!valid} onClick={() => setConfirm(true)}>Review &amp; send</Button></div>
         </div>
       </Card>

@@ -24,6 +24,9 @@ import { AppContext }          from "@/context/AppContextProvider";
 import PropertyLocationModal   from "@/components/PropertyLocationModal";
 import { createProperty, updatePropertyImage } from "@/services/propertyApi";
 import { getUserSettings, hasListingContact, isContactRequiredError } from "@/services/settingsApi";
+import {
+  DuplicateCandidate, checkDuplicates, duplicateCandidatesFromError, duplicateDraft, isListingLimitError,
+} from "@/services/listingChecks";
 import { compressImage }       from "@/utils/compressImage";
 import getUserPosition          from "@/utils/getUserPosition";
 import logger                   from "../../../../logger.config.mjs";
@@ -111,6 +114,20 @@ export default function AddPropertyPage() {
   // A listing needs a phone, WhatsApp or email on the profile so people can reach
   // the owner. Checked before the form is filled in; the server checks again.
   const [contactMissing, setContactMissing] = useState(false);
+
+  // ── Similar listing of the owner's own (soft warning) ─────────────────────
+  // Checked when the preview opens (location and price are in). Publishing then
+  // needs an explicit "this is a different unit".
+  const [dupes, setDupes] = useState<DuplicateCandidate[]>([]);
+  const [differentUnit, setDifferentUnit] = useState(false);
+  const dupeKey = JSON.stringify(view === 3 ? duplicateDraft(formData) : null);
+  useEffect(() => {
+    if (view !== 3 || !authUser) return;
+    let live = true;
+    checkDuplicates(duplicateDraft(formData)).then((c) => { if (live) { setDupes(c); setDifferentUnit(false); } });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dupeKey, authUser]);
   useEffect(() => {
     if (!authUser) return;
     let live = true;
@@ -211,6 +228,7 @@ export default function AddPropertyPage() {
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
     if (!authUser) { toast.error(t("add_val_login")); return; }
+    if (dupes.length && !differentUnit) { toast.warn(t("add_dup_confirm_needed")); return; }
     // if (requiresOnboarding) return router.push("/profile/edit");
 
     setUploadStage("creating");
@@ -235,6 +253,8 @@ export default function AddPropertyPage() {
     if (formData.listedFor === ListForEnum.rent) {
       fd.append("period", formData.renewPeriod.toLowerCase());
     }
+    // Only after the owner ticked "this is a different unit".
+    if (dupes.length && differentUnit) fd.append("allow_duplicate", "true");
 
     let newPropertyId: string;
     try {
@@ -244,6 +264,18 @@ export default function AddPropertyPage() {
       setUploadStage("idle");
       if (isContactRequiredError(err)) {
         setContactMissing(true);
+        return;
+      }
+      const serverDupes = duplicateCandidatesFromError(err);
+      if (serverDupes) {
+        setDupes(serverDupes);
+        setDifferentUnit(false);
+        setView(3);
+        toast.warn(t("add_dup_title"));
+        return;
+      }
+      if (isListingLimitError(err)) {
+        toast.error(t("add_limit_reached"));
         return;
       }
       toast.error(err instanceof Error ? err.message : t("add_toast_failed"));
@@ -530,6 +562,28 @@ export default function AddPropertyPage() {
           )}
           {view === 2 && (
             <Step2Details data={formData} onUpdate={update} />
+          )}
+          {view === 3 && dupes.length > 0 && (
+            <div className="mx-0 mb-3 rounded-2xl p-4" role="alert"
+              style={{ background: "#fffbeb", border: "1.5px solid rgba(240,165,0,0.45)" }}>
+              <p className="text-[13px] font-bold text-[#92400e]">{t("add_dup_title")}</p>
+              <p className="text-xs text-[#92400e] mt-1">{t("add_dup_body")}</p>
+              <ul className="mt-2 flex flex-col gap-2">
+                {dupes.map((d) => (
+                  <li key={d.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate font-semibold text-[#111827]">{d.title}</span>
+                    <span className="flex gap-3 shrink-0 text-xs font-semibold">
+                      <a href={`/property/details/${d.id}`} target="_blank" rel="noreferrer" className="text-[#1e5f74] underline">{t("add_dup_view")}</a>
+                      <a href={`/property/edit/${d.id}`} className="text-[#1e5f74] underline">{t("add_dup_edit")}</a>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#111827] mt-3">
+                <input type="checkbox" checked={differentUnit} onChange={(e) => setDifferentUnit(e.target.checked)} />
+                {t("add_dup_continue")}
+              </label>
+            </div>
           )}
           {view === 3 && (
             <Step3Preview

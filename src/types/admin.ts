@@ -202,3 +202,23 @@ export interface AdminSendReport {
   skippedSuspended: number;
   failed: number;
 }
+
+export type AdminFlagKind = "duplicate" | "postcode" | "mismatch" | "price_outlier";
+
+export interface AdminFlagListing {
+  _id: string; title: string; banner: string; price: number; currency: string; listed_for: string;
+  period: string | null; category: string; status: string; user: string | null; username: string; createdAt: string;
+}
+
+export interface AdminListingFlag {
+  _id: string;
+  kind: AdminFlagKind;
+  status: "open" | "dismissed" | "actioned";
+  score: number;
+  createdAt: string;
+  note: string | null;
+  distanceM: number | null;
+  signals: Record<string, unknown>;
+  property: AdminFlagListing | null;
+  otherProperty: AdminFlagListing | null;
+}

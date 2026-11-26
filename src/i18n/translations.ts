@@ -511,6 +511,13 @@ export interface Translations {
   add_contact_title: string;
   add_contact_body: string;
   add_contact_cta: string;
+  add_dup_title: string;
+  add_dup_body: string;
+  add_dup_view: string;
+  add_dup_edit: string;
+  add_dup_continue: string;
+  add_dup_confirm_needed: string;
+  add_limit_reached: string;
   saved_count_over: string;
   saved_more_interest: string;
   saved_more_thanks: string;
@@ -1214,6 +1221,13 @@ const en: Translations = {
   add_contact_title: "Add a way to reach you",
   add_contact_body: "Before you list a property, add a phone number, WhatsApp number or email to your profile so people can contact you.",
   add_contact_cta: "Add contact details",
+  add_dup_title: "You already have a similar listing",
+  add_dup_body: "Edit it, renew it, or continue if this is a different unit.",
+  add_dup_view: "View",
+  add_dup_edit: "Edit or renew",
+  add_dup_continue: "This is a different unit, publish it",
+  add_dup_confirm_needed: "Tick “This is a different unit” to publish, or edit your existing listing.",
+  add_limit_reached: "You have reached today's limit of new listings. Try again tomorrow.",
   saved_count_over: "{used} saved. New searches are limited to {max}; delete some to add another.",
   saved_more_interest: "Want more saved searches? Tell us",
   saved_more_thanks: "Thanks, noted. We will let you know.",
@@ -1840,6 +1854,13 @@ const fr: Translations = {
   add_contact_title: "Ajoutez un moyen de vous joindre",
   add_contact_body: "Avant de publier une annonce, ajoutez un numéro de téléphone, un numéro WhatsApp ou une adresse e-mail à votre profil pour que l’on puisse vous contacter.",
   add_contact_cta: "Ajouter mes coordonnées",
+  add_dup_title: "Vous avez déjà une annonce similaire",
+  add_dup_body: "Modifiez-la, renouvelez-la, ou continuez s’il s’agit d’un autre logement.",
+  add_dup_view: "Voir",
+  add_dup_edit: "Modifier ou renouveler",
+  add_dup_continue: "C’est un autre logement, publier",
+  add_dup_confirm_needed: "Cochez « C’est un autre logement » pour publier, ou modifiez votre annonce existante.",
+  add_limit_reached: "Vous avez atteint la limite de nouvelles annonces pour aujourd’hui. Réessayez demain.",
   saved_count_over: "{used} enregistrées. Les nouvelles recherches sont limitées à {max} ; supprimez-en pour en ajouter une.",
   saved_more_interest: "Vous voulez plus de recherches enregistrées ? Dites-le-nous",
   saved_more_thanks: "Merci, c’est noté. Nous vous tiendrons au courant.",
@@ -2465,6 +2486,13 @@ const sw: Translations = {
   add_contact_title: "Ongeza njia ya kukufikia",
   add_contact_body: "Kabla ya kutangaza mali, ongeza namba ya simu, namba ya WhatsApp au barua pepe kwenye wasifu wako ili watu waweze kuwasiliana nawe.",
   add_contact_cta: "Ongeza mawasiliano",
+  add_dup_title: "Tayari una tangazo linalofanana",
+  add_dup_body: "Lihariri, lihuishe, au endelea kama hii ni nyumba nyingine.",
+  add_dup_view: "Tazama",
+  add_dup_edit: "Hariri au huisha",
+  add_dup_continue: "Hii ni nyumba nyingine, ichapishe",
+  add_dup_confirm_needed: "Weka alama kwenye “Hii ni nyumba nyingine” ili kuchapisha, au hariri tangazo lako lililopo.",
+  add_limit_reached: "Umefikia kikomo cha matangazo mapya kwa leo. Jaribu tena kesho.",
   saved_count_over: "{used} zimehifadhiwa. Utafutaji mpya una kikomo cha {max}; futa baadhi ili kuongeza mwingine.",
   saved_more_interest: "Unataka utafutaji zaidi uliohifadhiwa? Tuambie",
   saved_more_thanks: "Asante, tumepokea. Tutakujulisha.",

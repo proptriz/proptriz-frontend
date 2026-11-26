@@ -8,6 +8,7 @@ import {
   Button, Card, ConfirmDialog, ErrorNote, Loading, PageTitle, RankedBars, Select, StatTile, fmt, inputCls,
 } from "@/components/admin/ui";
 import SendToUsersCard from "@/components/admin/SendToUsersCard";
+import { AlertsPipelineCard } from "@/components/admin/OpsPanels";
 import { newSendId } from "@/services/adminSendForm";
 
 export default function AdminNotificationsPage() {
@@ -78,6 +79,8 @@ export default function AdminNotificationsPage() {
           </div>
         </>
       )}
+
+      <AlertsPipelineCard />
 
       <SendToUsersCard />
 

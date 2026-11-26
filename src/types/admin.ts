@@ -242,3 +242,33 @@ export interface AdminRecheckBudget { used: number; perDay: number; remaining: n
 export interface AdminSupplyGap {
   locationKey: string; label: string; people: number; searches: number; supply: number; gap: number;
 }
+
+export interface AdminOpsRule {
+  ruleKey: string;
+  state: "firing" | "ok";
+  since: string | null;
+  lastNotifiedAt: string | null;
+  mutedUntil: string | null;
+  critical: boolean;
+  details: Record<string, unknown> | null;
+}
+
+export interface AdminOpsState {
+  lastCheckAt: string | null;
+  stale: boolean;
+  criticalFiring: boolean;
+  items: AdminOpsRule[];
+}
+
+export interface AdminAlertsPipeline {
+  days: number;
+  savedSearches: { total: number; active: number; byFrequency: Record<string, number>; perUser: Record<string, number> };
+  events: { pending: number; done: number; failed: number; medianProcessingMs: number | null; matched: number; alerted: number; skippedDuplicate: number };
+  newListingFunnel: { alerts: number; pushSent: number; emailSent: number; opened: number; openRate: number; openedVia: Record<string, number> };
+  push: Record<string, number>;
+  email: Record<string, number>;
+  contactAlerts: number;
+  expiryAlerts: number;
+  featureInterest: Record<string, number>;
+  adminSends: Record<string, { sends: number; recipients: number }>;
+}

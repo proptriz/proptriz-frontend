@@ -8,6 +8,7 @@ import {
   Card, DailyBars, ErrorNote, Loading, PageTitle, RankedBars, Select, StatTile, fmt, Badge, statusTone, Button,
 } from "@/components/admin/ui";
 import GeoFilter, { useGeoInUrl } from "@/components/admin/GeoFilter";
+import { AlertsHealthTile } from "@/components/admin/OpsPanels";
 import { geoParams, isGeoSet } from "@/services/adminGeo";
 
 const METRICS: { value: SeriesMetric; label: string; unit: string }[] = [
@@ -91,6 +92,7 @@ export default function AdminOverviewPage() {
               hint={`avg ${overview.reviews.averageRating ?? "—"} ★ · +${fmt(overview.reviews.new30d)} in 30d`} />
             <StatTile label="Push-ready devices" value={fmt(overview.engagement.liveDevices)}
               hint={`${fmt(overview.engagement.pushOptIn)} push · ${fmt(overview.engagement.emailOptIn)} email opt-ins`} />
+            <AlertsHealthTile />
             <StatTile label="Expiring in 7 days" value={fmt(overview.properties.expiringIn7d)} hint="Available listings" />
             <StatTile
               label="Past expiry, still live"

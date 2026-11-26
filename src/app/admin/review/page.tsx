@@ -8,10 +8,26 @@ import { AdminFlagKind, AdminFlagListing, AdminListingFlag, Paged } from "@/type
 import {
   Badge, Button, Card, ConfirmDialog, ErrorNote, Loading, PageTitle, Pager, Select, fmt, fmtDate, label, statusTone,
 } from "@/components/admin/ui";
+import PostcodeReviewTab from "@/components/admin/PostcodeReviewTab";
 
-const TABS: { kind: AdminFlagKind; label: string }[] = [
+type Tab = Exclude<AdminFlagKind, "postcode"> | "postcode";
+const TABS: { kind: Tab; label: string }[] = [
   { kind: "duplicate", label: "Possible duplicates" },
+  { kind: "price_outlier", label: "Price outliers" },
+  { kind: "mismatch", label: "Address mismatch" },
+  { kind: "postcode", label: "Postcode" },
 ];
+
+/** One line saying why a single-listing flag was raised. */
+function flagHeadline(f: AdminListingFlag): string {
+  const s = f.signals as Record<string, any>;
+  if (f.kind === "price_outlier") {
+    const where = s.level === "district" ? "district" : "LGA";
+    return `Price is ${s.ratio}× the ${where} median (${s.currency ?? ""} ${fmt(s.median)} across ${fmt(s.n)} listings)`;
+  }
+  if (f.kind === "mismatch") return `Address names ${s.named}, but the pin is in ${s.pinState}`;
+  return f.distanceM !== null ? `${fmt(f.distanceM)} m apart` : "Different areas";
+}
 
 const SIGNAL_TEXT: Record<string, (v: unknown) => string | null> = {
   reason: (v) => (v === "photo" ? "same photos" : v === "same_owner" ? "same owner reposted" : v === "location" ? "same place" : null),
@@ -45,7 +61,7 @@ function ListingCard({ l, tag }: { l: AdminFlagListing | null; tag: string }) {
 }
 
 export default function AdminReviewPage() {
-  const [kind, setKind] = useState<AdminFlagKind>("duplicate");
+  const [kind, setKind] = useState<Tab>("duplicate");
   const [status, setStatus] = useState("open");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Paged<AdminListingFlag> | null>(null);
@@ -54,7 +70,9 @@ export default function AdminReviewPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
+    if (kind === "postcode") return; // its own tab component loads its own list
     setError(null);
+    setData(null);
     try { setData(await adminApi.listingFlags({ kind, status, page, limit: 10 })); }
     catch (err) { setError(adminError(err, "Could not load the review queue")); }
   }, [kind, status, page]);
@@ -76,28 +94,42 @@ export default function AdminReviewPage() {
             {tab.label}
           </Button>
         ))}
-        <Select ariaLabel="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }}
-          options={[{ value: "open", label: "Open" }, { value: "actioned", label: "Hidden" }, { value: "dismissed", label: "Kept / dismissed" }]} />
+        {kind !== "postcode" && (
+          <Select ariaLabel="Status" value={status} onChange={(v) => { setStatus(v); setPage(1); }}
+            options={[{ value: "open", label: "Open" }, { value: "actioned", label: "Hidden" }, { value: "dismissed", label: "Kept / dismissed" }]} />
+        )}
       </div>
       <p className="text-xs text-gray-500 mb-3">
-        Flags never act on their own. Agents often list several units in one building: keep both when they are different units.
+        {kind === "duplicate"
+          ? "Flags never act on their own. Agents often list several units in one building: keep both when they are different units."
+          : kind === "postcode"
+            ? "Nigerian listings whose postcode needs a look. Recheck reruns NIPOST from the pin; Set postcode fixes it by hand."
+            : "Flags never act on their own. Open the listing, message the owner if needed, then dismiss."}
       </p>
 
-      {error && <ErrorNote text={error} onRetry={load} />}
-      {!data && !error && <Loading />}
-      {data && (
+      {kind === "postcode" && <PostcodeReviewTab />}
+      {kind !== "postcode" && error && <ErrorNote text={error} onRetry={load} />}
+      {kind !== "postcode" && !data && !error && <Loading />}
+      {kind !== "postcode" && data && (
         <div className="flex flex-col gap-3">
           {data.items.map((f) => (
             <Card key={f._id} title={<>
-              {f.distanceM !== null ? `${fmt(f.distanceM)} m apart` : "Different areas"}{" "}
-              {signalList(f.signals).map((s) => <Badge key={s} tone="warn">{s}</Badge>)}
+              {flagHeadline(f)}{" "}
+              {f.kind === "duplicate" && signalList(f.signals).map((s) => <Badge key={s} tone="warn">{s}</Badge>)}
             </>} action={<span className="text-xs text-gray-500">flagged {fmtDate(f.createdAt, true)}</span>}>
               <div className="flex flex-col sm:flex-row gap-3">
-                <ListingCard l={f.property} tag="Newer" />
-                <ListingCard l={f.otherProperty} tag="Older" />
+                <ListingCard l={f.property} tag={f.kind === "duplicate" ? "Newer" : "Listing"} />
+                {f.kind === "duplicate" && <ListingCard l={f.otherProperty} tag="Older" />}
               </div>
               {f.note && <p className="text-xs text-gray-500 mt-2">Note: {f.note}</p>}
-              {f.status === "open" && (
+              {f.status === "open" && f.kind !== "duplicate" && (
+                <div className="flex flex-wrap gap-2 mt-3 items-center">
+                  <Button small variant="ghost" disabled={busy} onClick={() => act(() => adminApi.dismissFlag(f._id), "Dismissed")}>Dismiss</Button>
+                  {f.property?.user && <Link href={`/admin/properties?user=${f.property.user}`} className="text-xs font-semibold text-[#164e66] hover:underline">Owner&apos;s listings</Link>}
+                  <Link href="/admin/notifications" className="text-xs font-semibold text-[#164e66] hover:underline">Message the owner</Link>
+                </div>
+              )}
+              {f.status === "open" && f.kind === "duplicate" && (
                 <div className="flex flex-wrap gap-2 mt-3 items-center">
                   <Button small variant="danger" disabled={busy} onClick={() => setToHide(f)}>Hide newer</Button>
                   <Button small variant="ghost" disabled={busy} onClick={() => act(() => adminApi.keepDuplicate(f._id), "Kept both; this pair will not be flagged again")}>Keep both</Button>

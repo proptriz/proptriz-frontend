@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { adminApi, adminError } from "@/services/adminApi";
-import { AdminBreakdowns, AdminLeaderboards, AdminOverview, AdminTimeseries, SeriesMetric } from "@/types/admin";
+import { AdminBreakdowns, AdminLeaderboards, AdminOverview, AdminSupplyGap, AdminTimeseries, SeriesMetric } from "@/types/admin";
 import {
   Card, DailyBars, ErrorNote, Loading, PageTitle, RankedBars, Select, StatTile, fmt, Badge, statusTone, Button,
 } from "@/components/admin/ui";
@@ -119,6 +119,8 @@ export default function AdminOverviewPage() {
             {seriesError ? <ErrorNote text={seriesError} /> : series ? <DailyBars points={series.points} unit={unit} /> : <Loading />}
           </Card>
 
+          <SupplyGapsCard />
+
           <div className="grid md:grid-cols-3 gap-3 mb-4">
             <Card title="Listings by status"><RankedBars data={overview.properties.byStatus} /></Card>
             <Card title="Listings by category">{breakdowns ? <RankedBars data={breakdowns.properties.category} /> : <Loading />}</Card>
@@ -183,5 +185,37 @@ export default function AdminOverviewPage() {
         </>
       )}
     </>
+  );
+}
+
+/** Where people search but little is listed: active saved searches vs live listings (3+ people per area, counts only). */
+function SupplyGapsCard() {
+  const [items, setItems] = useState<AdminSupplyGap[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setItems((await adminApi.supplyGaps()).items); setError(null); }
+    catch (err) { setError(adminError(err, "Could not load supply gaps")); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  return (
+    <Card className="mb-4" title="Supply gaps: searched for, little listed">
+      {error && <ErrorNote text={error} onRetry={load} />}
+      {!items && !error && <Loading />}
+      {items && !items.length && <p className="text-sm text-gray-500">No area has 3 or more people searching yet.</p>}
+      {items && items.length > 0 && (
+        <ol className="flex flex-col gap-1.5 text-sm">
+          {items.slice(0, 10).map((g) => (
+            <li key={g.locationKey} className="flex items-center justify-between gap-2">
+              <span className="truncate">{g.label}</span>
+              <span className="tabular-nums text-gray-700 shrink-0">
+                {fmt(g.people)} searching · {fmt(g.supply)} listed{" "}
+                {g.gap > 0 && <Badge tone="warn">gap {fmt(g.gap)}</Badge>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="text-[11px] text-gray-500 mt-2">Areas where at least 3 different people have an active saved search. Counts only.</p>
+    </Card>
   );
 }

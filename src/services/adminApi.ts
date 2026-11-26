@@ -8,6 +8,7 @@ import {
   AdminGeoOptions,
   AdminSendPreview, AdminSendReport, AdminSendResult, AdminSendRow,
   AdminListingFlag,
+  AdminPostcodeReview, AdminRecheckBudget, AdminSupplyGap,
 } from "@/types/admin";
 
 type Query = Record<string, string | number | boolean | undefined>;
@@ -75,6 +76,16 @@ export const adminApi = {
     axiosClient.post(`/admin/listing-flags/${id}/keep`, { note }).then((r) => r.data),
   dismissFlag: (id: string, note?: string) =>
     axiosClient.post(`/admin/listing-flags/${id}/dismiss`, { note }).then((r) => r.data),
+  // Postcode review (Nigerian listings)
+  postcodeReview: (q: Query) => get<AdminPostcodeReview>("/admin/postcode/review", q),
+  recheckBudget: () => get<AdminRecheckBudget>("/admin/postcode/recheck-budget"),
+  recheckPostcode: (id: string) =>
+    axiosClient.post(`/admin/properties/${id}/postcode/recheck`, undefined, { timeout: 30000 }).then((r) => r.data),
+  recheckPostcodes: (ids: string[]) =>
+    axiosClient.post<{ results: { id: string; ok: boolean; error?: string }[]; remaining: number }>("/admin/properties/postcode/recheck", { ids }, { timeout: 60000 }).then((r) => r.data),
+  overridePostcode: (id: string, code: string) =>
+    axiosClient.patch(`/admin/properties/${id}/postcode`, { code }).then((r) => r.data),
+  supplyGaps: () => get<{ generatedAt: string; items: AdminSupplyGap[] }>("/admin/stats/supply-gaps"),
   sendReport: (sendId: string) => get<AdminSendReport>(`/admin/notifications/sends/${encodeURIComponent(sendId)}`),
   runJob: (name: string) => axiosClient.post(`/admin/jobs/${name}/run`, undefined, { timeout: 60000 }).then((r) => r.data),
   /** Runs every job that is due now, like the scheduler does. */

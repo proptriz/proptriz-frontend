@@ -1,23 +1,30 @@
 "use client";
 
 import Image from "next/image";
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AppContext } from "@/context/AppContextProvider";
 import Footer from "./Footer";
 import GoogleLoginButton from "../GoogleLoginButton";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { isPiBrowserUserAgent, isPiSignInConfigured } from "@/lib/piSignIn";
 
 
 
 export default function Splash({ showFooter = false }: { showFooter?: boolean }) {
   const { isSigningInUser, authenticateUser, loginStage } = useContext(AppContext);
   const { t } = useLanguage();
+  // Outside Pi Browser the Pi button uses Pi Sign-in, so Pi Browser is no longer required.
+  const [piSignIn, setPiSignIn] = useState(false);
+  useEffect(() => {
+    setPiSignIn(isPiSignInConfigured() && !isPiBrowserUserAgent(window.navigator.userAgent));
+  }, []);
 
   const STAGE_LABELS: Record<string, string> = {
     auto_login:             t("splash_checking"),
     pi_sdk_loading:         t("splash_sdk"),
     pi_authenticating:      t("splash_pi_auth"),
+    pi_redirecting:         t("splash_pi_redirecting"),
     backend_authenticating: t("splash_verifying"),
     authenticated:          t("splash_signed_in"),
     timeout:                t("splash_timeout"),
@@ -159,11 +166,11 @@ export default function Splash({ showFooter = false }: { showFooter?: boolean })
                         style={{ background: "#1e5f74" }}
                       />
                     </span>
-                    {t("splash_pi_required")}
+                    {piSignIn ? t("splash_pi_signin_label") : t("splash_pi_required")}
                   </div>
 
                   <p style={{ fontSize: 13, color: "#4b5563", lineHeight: 1.6 }}>
-                    {t("splash_pi_desc")} app.
+                    {piSignIn ? t("splash_pi_signin_desc") : <>{t("splash_pi_desc")} app.</>}
                   </p>
 
                   <button

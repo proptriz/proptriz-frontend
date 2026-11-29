@@ -16,6 +16,18 @@ import logger from '../../logger.config.mjs';
 import { AuthResult } from '@/config/pi';
 import { onIncompletePaymentFound } from '@/config/payment';
 import { useRouter } from 'next/navigation';
+import { isNativeApp } from "@/lib/platform";
+import {
+  restoreNativeSession,
+  saveNativeSession,
+  signOutNative,
+  signInWithGoogleNative,
+  signInWithAppleNative,
+  signInWithPiNative,
+  type AuthResponse,
+} from "@/lib/nativeAuth";
+
+export type NativeSignInProvider = "google" | "apple";
 
 export type PiLoginStage =
   | ""
@@ -51,6 +63,8 @@ interface IAppContextProps {
   /** True after the server said this account is suspended; drives the notice. */
   accountSuspended: boolean;
   dismissAccountSuspended: () => void;
+  /** App only: native Google or Apple sign-in. */
+  nativeSignIn: (provider: NativeSignInProvider) => Promise<void>;
 }
 
 const sleep = (ms: number) =>
@@ -99,6 +113,7 @@ const initialState: IAppContextProps = {
   signOut: async () => {},
   accountSuspended: false,
   dismissAccountSuspended: () => {},
+  nativeSignIn: async () => {},
 };
 
 export const AppContext = createContext<IAppContextProps>(initialState);
@@ -128,6 +143,7 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
     setAuthUser(null);
     setAuthToken("");
     setRequiresOnboarding(false);
+    await signOutNative();
     try {
       // clears the httpOnly cookie; a failure is logged, not shown in the error overlay
       await axiosClient.post("/users/logout", undefined, { skipErrorOverlay: true });
@@ -193,6 +209,7 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
   const autoLoginProcess = async (): Promise<boolean> => {
     try {
       setLoginStage("auto_login");
+      await restoreNativeSession();
 
       const res = await axiosClient.get("/users/me");
       if (res.status === 200) {
@@ -212,6 +229,13 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
 
   const piSdkLoginProcess = async (): Promise<boolean> => {
     try {
+      if (isNativeApp()) {
+        // No Pi Browser in the app: Pi Sign-in through the system browser.
+        setLoginStage("pi_authenticating");
+        await completeSignIn(await signInWithPiNative());
+        return true;
+      }
+
       setLoginStage("pi_sdk_loading");
       const Pi = await ensurePiSdkLoaded();
 
@@ -250,6 +274,11 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
     } catch (error: any) {
       if (isAccountSuspendedError(error)) throw error; // never retry a suspended account
 
+      if (error?.message === "PI_AUTH_CANCELLED") {
+        setLoginStage("");
+        throw error; // the person closed Pi Sign-in: don't retry
+      }
+
       if (error?.message === "PI_AUTH_TIMEOUT") {
         logger.error("Pi authentication timed out.");
         setLoginStage("timeout");
@@ -260,6 +289,60 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
       return false;
     }
   };
+
+  /** Stores a backend sign-in response (app: also keeps the token on the device). */
+  const completeSignIn = async (data: AuthResponse) => {
+    setAuthToken(data.token);
+    await saveNativeSession(data.token);
+    setAuthUser(data.user);
+    setLoginStage("authenticated");
+    if (data.requiresOnboarding) {
+      setRequiresOnboarding(true);
+      router.push("/profile/edit");
+    }
+  };
+
+  const nativeSignIn = useCallback(async (provider: NativeSignInProvider) => {
+    if (isSigningInUser) return;
+    setIsSigningInUser(true);
+    setLoginStage("backend_authenticating");
+    try {
+      await completeSignIn(provider === "apple" ? await signInWithAppleNative() : await signInWithGoogleNative());
+    } catch (error) {
+      if (isAccountSuspendedError(error)) {
+        setLoginStage("suspended");
+        return;
+      }
+      // Closing the Google/Apple sheet also lands here: back to the sign-in card, no alarm.
+      logger.warn(`Native ${provider} sign-in did not complete:`, error);
+      setLoginStage("");
+    } finally {
+      setIsSigningInUser(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSigningInUser]);
+
+  // App: restore the saved session on launch (the web relies on its cookie).
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    (async () => {
+      if (!(await restoreNativeSession())) return;
+      try {
+        const res = await axiosClient.get("/users/me", { skipErrorOverlay: true });
+        if (res.status === 200) {
+          setAuthUser(res.data.user);
+          setLoginStage("authenticated");
+        }
+      } catch (error) {
+        if (isAccountSuspendedError(error)) return; // the suspended handler signs out
+        const status = (error as { response?: { status?: number } })?.response?.status;
+        if (status === 401) {
+          setAuthToken("");
+          await saveNativeSession(null); // expired: sign in again
+        }
+      }
+    })();
+  }, []);
 
   /* Attempt Auto Login (fallback to Pi auth) */
   const authenticateUser = async () => {
@@ -276,6 +359,7 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
         setLoginStage("suspended");
         return;
       }
+      if ((error as Error)?.message === "PI_AUTH_CANCELLED") return;
       throw error;
     } finally {
       setIsSigningInUser(false);
@@ -289,6 +373,13 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
         return;
       }
 
+      if (isNativeApp()) {
+        // One attempt: each retry would open the browser again.
+        if (await piSdkLoginProcess()) return;
+        setLoginStage("failed");
+        return;
+      }
+
       for (let attempt = 0; attempt < MAX_LOGIN_RETRIES; attempt++) {
         try {
           const sdkLoggedIn = await piSdkLoginProcess();
@@ -298,6 +389,7 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
           }
         } catch (error: any) {
           if (isAccountSuspendedError(error)) throw error;
+          if (error?.message === "PI_AUTH_CANCELLED") throw error;
           if (error?.message === "PI_AUTH_TIMEOUT") {
             logger.error("Stopping retries due to Pi timeout.");
             throw error;
@@ -316,7 +408,7 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
   };
 
   return (
-    <AppContext.Provider value={{ authUser, setAuthUser, authenticateUser, isSigningInUser, reload, setReload, showAlert, alertMessage, loginStage, googleReady, setGoogleReady, setRequiresOnboarding, requiresOnboarding, setIsNotificationConfigured, signOut, accountSuspended, dismissAccountSuspended }}>
+    <AppContext.Provider value={{ authUser, setAuthUser, authenticateUser, isSigningInUser, reload, setReload, showAlert, alertMessage, loginStage, googleReady, setGoogleReady, setRequiresOnboarding, requiresOnboarding, setIsNotificationConfigured, signOut, accountSuspended, dismissAccountSuspended, nativeSignIn }}>
       {children}
     </AppContext.Provider>
   );

@@ -353,6 +353,9 @@ export interface Translations {
   splash_pi_required:   string;
   splash_pi_desc:       string;
   splash_pi_btn:        string;
+  splash_google_btn:    string;
+  splash_apple_btn:     string;
+  splash_pi_app_desc:   string;
   splash_pi_connecting: string;
   splash_help:          string;
   splash_trouble:       string;
@@ -1083,6 +1086,9 @@ const en: Translations = {
   splash_pi_required: "Required: Pi Browser",
   splash_pi_desc: "To use your Pi Wallet and Identity, you must be browsing within the Pi Browser app.",
   splash_pi_btn: "Continue with Pi Network",
+  splash_google_btn: "Continue with Google",
+  splash_apple_btn: "Continue with Apple",
+  splash_pi_app_desc: "Sign in with your Pi account. Pi Sign-in opens in your browser and brings you back here.",
   splash_pi_connecting: "Connecting to Pi…",
   splash_help: "Get Help", splash_trouble: "Trouble signing in?",
   splash_or: "or",
@@ -1715,6 +1721,9 @@ const fr: Translations = {
   splash_pi_required: "Requis : Pi Browser",
   splash_pi_desc: "Pour utiliser votre Pi Wallet, vous devez naviguer dans l'application Pi Browser.",
   splash_pi_btn: "Continuer avec Pi Network",
+  splash_google_btn: "Continuer avec Google",
+  splash_apple_btn: "Continuer avec Apple",
+  splash_pi_app_desc: "Connectez-vous avec votre compte Pi. Pi Sign-in s'ouvre dans votre navigateur puis vous ramène ici.",
   splash_pi_connecting: "Connexion à Pi…",
   splash_help: "Obtenir de l'aide", splash_trouble: "Problème de connexion ?",
   splash_or: "ou",
@@ -2344,6 +2353,9 @@ const sw: Translations = {
   splash_pi_required: "Inahitajika: Pi Browser",
   splash_pi_desc: "Kutumia Pi Wallet yako, lazima uvinjari ndani ya programu ya Pi Browser.",
   splash_pi_btn: "Endelea na Pi Network",
+  splash_google_btn: "Endelea na Google",
+  splash_apple_btn: "Endelea na Apple",
+  splash_pi_app_desc: "Ingia kwa akaunti yako ya Pi. Pi Sign-in hufunguka kwenye kivinjari chako na kukurudisha hapa.",
   splash_pi_connecting: "Inaunganika na Pi…",
   splash_help: "Pata Msaada", splash_trouble: "Tatizo la kuingia?",
   splash_or: "au",

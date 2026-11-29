@@ -5,6 +5,9 @@ import { useContext } from "react";
 import { AppContext } from "@/context/AppContextProvider";
 import Footer from "./Footer";
 import GoogleLoginButton from "../GoogleLoginButton";
+import NativeSignInButtons from "../NativeSignInButtons";
+import { isAppBuild } from "@/lib/platform";
+import { isPiSignInConfigured } from "@/lib/nativeAuth";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { useLanguage } from "@/i18n/LanguageContext";
 
@@ -109,9 +112,11 @@ export default function Splash({ showFooter = false }: { showFooter?: boolean })
 
             <div className="flex flex-col gap-4">
               <div className="flex justify-center w-full transition-transform active:scale-[0.98]">
-                <GoogleLoginButton />
+                {isAppBuild ? <NativeSignInButtons /> : <GoogleLoginButton />}
               </div>
 
+              {/* App builds without a Pi Sign-in client ID show no Pi option. */}
+              {(!isAppBuild || isPiSignInConfigured()) && (<>
               <div className="relative flex items-center py-1">
                 <div className="flex-grow border-t border-[#f0f0f0]" />
                 <span style={{
@@ -159,11 +164,11 @@ export default function Splash({ showFooter = false }: { showFooter?: boolean })
                         style={{ background: "#1e5f74" }}
                       />
                     </span>
-                    {t("splash_pi_required")}
+                    {isAppBuild ? "Pi Network" : t("splash_pi_required")}
                   </div>
 
                   <p style={{ fontSize: 13, color: "#4b5563", lineHeight: 1.6 }}>
-                    {t("splash_pi_desc")} app.
+                    {isAppBuild ? t("splash_pi_app_desc") : <>{t("splash_pi_desc")} app.</>}
                   </p>
 
                   <button
@@ -191,6 +196,7 @@ export default function Splash({ showFooter = false }: { showFooter?: boolean })
                   </button>
                 </div>
               </div>
+              </>)}
             </div>
 
             <p className="mt-7 text-center" style={{ fontSize: 12, color: "#9ca3af" }}>

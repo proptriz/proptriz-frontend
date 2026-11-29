@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -155,7 +156,7 @@ export default function AdminOverviewPage() {
                 <ol className="flex flex-col gap-2 text-sm">
                   {boards.mostContacted.map((r) => (
                     <li key={r.propertyId} className="flex items-center justify-between gap-2">
-                      <Link href={`/property/details/${r.propertyId}`} target="_blank" className="truncate hover:underline">
+                      <Link href={propertyDetailsHref(r.propertyId)} target="_blank" className="truncate hover:underline">
                         {r.property?.title ?? "Deleted listing"}
                       </Link>
                       <span className="tabular-nums text-gray-700 shrink-0">{r.contacts}</span>

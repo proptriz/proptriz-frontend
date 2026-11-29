@@ -2,7 +2,7 @@
 
 // Pi Sign-in redirect page: https://<site>/signin/pi-callback#access_token=...&state=...
 //
-// Register this exact URL (no trailing slash) as a Redirect URI in the Pi
+// Register this exact URL (no trailing slash) as a Redirect URI in the Pi 
 // Developer Portal, under Pi Sign-in. See src/lib/piSignIn.ts for the flow.
 //
 //  - state starting with "app.": the Android/iOS app started it; hand the whole

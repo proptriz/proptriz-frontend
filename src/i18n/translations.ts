@@ -360,6 +360,18 @@ export interface Translations {
   splash_help:          string;
   splash_trouble:       string;
   splash_or:            string;
+  // Pi Sign-in (web outside Pi Browser) and its /signin/pi-callback page
+  splash_pi_signin_label: string;
+  splash_pi_signin_desc:  string;
+  splash_pi_redirecting:  string;
+  pi_cb_signing_in:       string;
+  pi_cb_cancelled:        string;
+  pi_cb_expired:          string;
+  pi_cb_state:            string;
+  pi_cb_failed:           string;
+  pi_cb_back:             string;
+  pi_cb_returning_app:    string;
+  pi_cb_open_app:         string;
 
   // ── Profile page ────────────────────────────────────────────────────────────
   profile_listings:         string;
@@ -1092,6 +1104,17 @@ const en: Translations = {
   splash_pi_connecting: "Connecting to Pi…",
   splash_help: "Get Help", splash_trouble: "Trouble signing in?",
   splash_or: "or",
+  splash_pi_signin_label: "Pi Sign-in",
+  splash_pi_signin_desc: "Sign in with your Pi account. You'll approve on Pi's page and come straight back here.",
+  splash_pi_redirecting: "Opening Pi Sign-in…",
+  pi_cb_signing_in: "Signing you in with Pi…",
+  pi_cb_cancelled: "Pi Sign-in was cancelled. You can try again whenever you're ready.",
+  pi_cb_expired: "The Pi Sign-in request expired. Please try again.",
+  pi_cb_state: "This sign-in link isn't valid any more. Please start again from the sign-in button.",
+  pi_cb_failed: "We couldn't sign you in with Pi. Please try again.",
+  pi_cb_back: "Back to Proptriz",
+  pi_cb_returning_app: "Returning you to the Proptriz app…",
+  pi_cb_open_app: "Open the Proptriz app",
 
   profile_listings: "Listings", profile_received: "Received", profile_sent: "Sent",
   profile_properties: "Properties", profile_rating: "Rating", profile_reviews: "Reviews",
@@ -1727,6 +1750,17 @@ const fr: Translations = {
   splash_pi_connecting: "Connexion à Pi…",
   splash_help: "Obtenir de l'aide", splash_trouble: "Problème de connexion ?",
   splash_or: "ou",
+  splash_pi_signin_label: "Pi Sign-in",
+  splash_pi_signin_desc: "Connectez-vous avec votre compte Pi. Vous validez sur la page de Pi, puis vous revenez directement ici.",
+  splash_pi_redirecting: "Ouverture de Pi Sign-in…",
+  pi_cb_signing_in: "Connexion avec Pi en cours…",
+  pi_cb_cancelled: "La connexion Pi a été annulée. Vous pouvez réessayer quand vous voulez.",
+  pi_cb_expired: "La demande de connexion Pi a expiré. Veuillez réessayer.",
+  pi_cb_state: "Ce lien de connexion n'est plus valide. Recommencez depuis le bouton de connexion.",
+  pi_cb_failed: "Impossible de vous connecter avec Pi. Veuillez réessayer.",
+  pi_cb_back: "Retour à Proptriz",
+  pi_cb_returning_app: "Retour à l'application Proptriz…",
+  pi_cb_open_app: "Ouvrir l'application Proptriz",
 
   profile_listings: "Annonces", profile_received: "Reçus", profile_sent: "Envoyés",
   profile_properties: "Biens", profile_rating: "Note", profile_reviews: "Avis",
@@ -2359,6 +2393,17 @@ const sw: Translations = {
   splash_pi_connecting: "Inaunganika na Pi…",
   splash_help: "Pata Msaada", splash_trouble: "Tatizo la kuingia?",
   splash_or: "au",
+  splash_pi_signin_label: "Pi Sign-in",
+  splash_pi_signin_desc: "Ingia kwa akaunti yako ya Pi. Utaidhinisha kwenye ukurasa wa Pi, kisha utarudi hapa moja kwa moja.",
+  splash_pi_redirecting: "Inafungua Pi Sign-in…",
+  pi_cb_signing_in: "Inakuingiza kwa Pi…",
+  pi_cb_cancelled: "Kuingia kwa Pi kumeghairiwa. Unaweza kujaribu tena wakati wowote.",
+  pi_cb_expired: "Ombi la kuingia kwa Pi limeisha muda. Tafadhali jaribu tena.",
+  pi_cb_state: "Kiungo hiki cha kuingia si halali tena. Tafadhali anza upya kwenye kitufe cha kuingia.",
+  pi_cb_failed: "Hatukuweza kukuingiza kwa Pi. Tafadhali jaribu tena.",
+  pi_cb_back: "Rudi Proptriz",
+  pi_cb_returning_app: "Inakurudisha kwenye programu ya Proptriz…",
+  pi_cb_open_app: "Fungua programu ya Proptriz",
 
   profile_listings: "Orodha", profile_received: "Zilizopokelewa", profile_sent: "Zilizotumwa",
   profile_properties: "Mali", profile_rating: "Ukadiriaji", profile_reviews: "Maoni",

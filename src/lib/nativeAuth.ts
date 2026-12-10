@@ -8,8 +8,9 @@
 //  - Pi: Pi Sign-in (OAuth implicit flow at accounts.pinet.com) in the system
 //    browser. Pi only redirects to https pages on our verified domain, so the
 //    redirect is the web page /signin/pi-callback, which hands the token back
-//    to the app through the app's URL scheme (APP_URL_SCHEME below). The token
-//    then goes to the existing POST /users/authenticate/pi.
+//    to the app through the app's URL scheme. The token then goes to the
+//    existing POST /users/authenticate/pi. Shared Pi Sign-in logic (also used
+//    by the web) lives in src/lib/piSignIn.ts.
 //
 // The backend's session cookie isn't sent cross-site from the app, so the
 // session JWT is kept in Capacitor Preferences and sent as a Bearer header.
@@ -20,12 +21,16 @@ import { App, type URLOpenListenerEvent } from '@capacitor/app';
 import { SocialLogin } from '@capgo/capacitor-social-login';
 import axiosClient, { setAuthToken } from '@/config/client';
 import { isNativeApp, nativePlatform } from '@/lib/platform';
-
-/** Must match the scheme in AndroidManifest.xml and ios/App/App/Info.plist. */
-export const APP_URL_SCHEME = 'com.proptriz.app';
-export const PI_CALLBACK_PATH = '/signin/pi-callback';
-/** Pi Sign-in `state` values from the app start with this, so the web callback page knows to hand off. */
-export const APP_STATE_PREFIX = 'app.';
+import {
+  APP_STATE_PREFIX,
+  APP_URL_SCHEME,
+  buildPiAuthorizeUrl,
+  classifyPiError,
+  makeState,
+  parsePiCallback,
+  piRedirectUri,
+  piSignInClientId,
+} from '@/lib/piSignIn';
 
 const TOKEN_KEY = 'proptriz.session';
 const PI_STATE_KEY = 'proptriz.pi_state';
@@ -115,15 +120,8 @@ export async function signOutNative() {
 
 // ─── Pi Sign-in ──────────────────────────────────────────────────────────────
 
-export const isPiSignInConfigured = () => Boolean(process.env.NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID);
-
-const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || 'https://proptriz.com').replace(/\/$/, '');
-
-function randomState() {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return APP_STATE_PREFIX + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
+// The app's pages run at https://localhost, so the redirect uses the public site.
+const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || 'https://proptriz.com';
 
 /**
  * Opens Pi Sign-in in the system browser and resolves with the backend's
@@ -131,20 +129,15 @@ function randomState() {
  * cancellation (browser closed) or after 5 minutes.
  */
 export async function signInWithPiNative(): Promise<AuthResponse> {
-  const clientId = process.env.NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID;
+  const clientId = piSignInClientId();
   if (!clientId) throw new Error('Pi Sign-in is not configured');
 
-  const state = randomState();
+  const state = makeState(crypto.getRandomValues(new Uint8Array(16)), APP_STATE_PREFIX);
   await Preferences.set({ key: PI_STATE_KEY, value: state });
 
-  const authorize = new URL('https://accounts.pinet.com/oauth/authorize');
-  authorize.searchParams.set('response_type', 'token');
-  authorize.searchParams.set('client_id', clientId);
-  authorize.searchParams.set('redirect_uri', siteUrl() + PI_CALLBACK_PATH);
-  authorize.searchParams.set('scope', 'username');
-  authorize.searchParams.set('state', state);
+  const authorizeUrl = buildPiAuthorizeUrl({ clientId, redirectUri: piRedirectUri(siteUrl()), state });
 
-  const fragment = await new Promise<URLSearchParams>((resolve, reject) => {
+  const hash = await new Promise<string>((resolve, reject) => {
     const cleanups: Array<() => void> = [];
     const done = (fn: () => void) => { cleanups.forEach((c) => c()); fn(); };
 
@@ -152,10 +145,10 @@ export async function signInWithPiNative(): Promise<AuthResponse> {
     cleanups.push(() => clearTimeout(timer));
 
     App.addListener('appUrlOpen', (event: URLOpenListenerEvent) => {
-      const params = piCallbackParams(event.url);
-      if (!params) return;
+      const fragment = piCallbackFragment(event.url);
+      if (fragment === null) return;
       void Browser.close().catch(() => {});
-      done(() => resolve(params));
+      done(() => resolve(fragment));
     }).then((h) => cleanups.push(() => void h.remove()));
 
     // Closing the browser before the callback means the person gave up. Wait a
@@ -164,31 +157,28 @@ export async function signInWithPiNative(): Promise<AuthResponse> {
       setTimeout(() => done(() => reject(new Error('PI_AUTH_CANCELLED'))), 1500);
     }).then((h) => cleanups.push(() => void h.remove()));
 
-    Browser.open({ url: authorize.toString(), presentationStyle: 'popover' }).catch((err) => done(() => reject(err)));
+    Browser.open({ url: authorizeUrl, presentationStyle: 'popover' }).catch((err) => done(() => reject(err)));
   });
 
   const { value: expected } = await Preferences.get({ key: PI_STATE_KEY });
   await Preferences.remove({ key: PI_STATE_KEY });
-  if (!expected || fragment.get('state') !== expected) throw new Error('Pi Sign-in state mismatch');
-
-  const error = fragment.get('error');
-  if (error) throw new Error(error === 'cancelled' || error === 'access_denied' ? 'PI_AUTH_CANCELLED' : `Pi Sign-in failed: ${error}`);
-
-  const accessToken = fragment.get('access_token');
-  if (!accessToken) throw new Error('Pi Sign-in returned no access token');
+  const result = parsePiCallback(hash);
+  if (result.kind === 'invalid') throw new Error('Pi Sign-in returned no access token');
+  if (!expected || result.state !== expected) throw new Error('Pi Sign-in state mismatch');
+  if (result.kind === 'error') {
+    throw new Error(classifyPiError(result.error) === 'cancelled' ? 'PI_AUTH_CANCELLED' : `Pi Sign-in failed: ${result.error}`);
+  }
 
   const { data } = await axiosClient.post<AuthResponse>('/users/authenticate/pi', {}, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: { Authorization: `Bearer ${result.accessToken}` },
   });
   return data;
 }
 
-/** The fragment params of an app URL like com.proptriz.app://signin/pi-callback#access_token=..., else null. */
-export function piCallbackParams(url: string): URLSearchParams | null {
+/** The fragment of an app URL like com.proptriz.app://signin/pi-callback#access_token=..., else null. */
+export function piCallbackFragment(url: string): string | null {
   const prefix = `${APP_URL_SCHEME}://signin/pi-callback`;
   if (!url.startsWith(prefix)) return null;
   const hashAt = url.indexOf('#');
-  const queryAt = url.indexOf('?');
-  const raw = hashAt >= 0 ? url.slice(hashAt + 1) : queryAt >= 0 ? url.slice(queryAt + 1) : '';
-  return new URLSearchParams(raw);
+  return hashAt >= 0 ? url.slice(hashAt + 1) : '';
 }

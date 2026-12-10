@@ -14,6 +14,16 @@ import axiosClient, { setAuthToken, ACCOUNT_SUSPENDED_EVENT, isAccountSuspendedE
 import { AuthUserType,  } from '../types';
 import logger from '../../logger.config.mjs';
 import { AuthResult } from '@/config/pi';
+import {
+  buildPiAuthorizeUrl,
+  isPiBrowserUserAgent,
+  isPiSignInConfigured,
+  makeState,
+  piRedirectUri,
+  piSignInClientId,
+  PI_RETURN_STORAGE_KEY,
+  PI_STATE_STORAGE_KEY,
+} from '@/lib/piSignIn';
 import { onIncompletePaymentFound } from '@/config/payment';
 import { useRouter } from 'next/navigation';
 import { isNativeApp } from "@/lib/platform";
@@ -34,6 +44,7 @@ export type PiLoginStage =
   | "auto_login"
   | "pi_sdk_loading"
   | "pi_authenticating"
+  | "pi_redirecting"
   | "backend_authenticating"
   | "authenticated"
   | "timeout"
@@ -344,6 +355,30 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
     })();
   }, []);
 
+  /** Web outside Pi Browser: Pi.authenticate can't work there, so use Pi Sign-in (redirect). */
+  const shouldUsePiSignIn = () =>
+    typeof window !== "undefined" && isPiSignInConfigured() && !isPiBrowserUserAgent(window.navigator.userAgent);
+
+  /** Leaves for Pi Sign-in; /signin/pi-callback finishes the sign-in. */
+  const startPiSignInRedirect = async () => {
+    setLoginStage("pi_redirecting");
+    const state = makeState(window.crypto.getRandomValues(new Uint8Array(16)));
+    try {
+      window.sessionStorage.setItem(PI_STATE_STORAGE_KEY, state);
+      window.sessionStorage.setItem(PI_RETURN_STORAGE_KEY, window.location.pathname + window.location.search);
+    } catch (error) {
+      logger.warn("Could not save the Pi Sign-in state; the callback will reject it.", error);
+    }
+    window.location.assign(buildPiAuthorizeUrl({
+      clientId: piSignInClientId(),
+      redirectUri: piRedirectUri(window.location.origin),
+      state,
+    }));
+    // Keep the spinner while the browser leaves; if it never does, say so.
+    await sleep(15_000);
+    setLoginStage("failed");
+  };
+
   /* Attempt Auto Login (fallback to Pi auth) */
   const authenticateUser = async () => {
     if (isSigningInUser) return;
@@ -377,6 +412,11 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
         // One attempt: each retry would open the browser again.
         if (await piSdkLoginProcess()) return;
         setLoginStage("failed");
+        return;
+      }
+
+      if (shouldUsePiSignIn()) {
+        await startPiSignInRedirect();
         return;
       }
 

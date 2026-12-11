@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import { useEffect, useState } from "react";
 import { createPortal }        from "react-dom";
@@ -68,7 +69,7 @@ export default function PublishSuccessModal({
       icon:    "👁️",
       label:   "View Your Listing",
       sub:     "See how it looks to buyers",
-      onClick: () => { onClose(); router.push(`/property/details/${propertyId}`); },
+      onClick: () => { onClose(); router.push(propertyDetailsHref(propertyId)); },
     },
     {
       icon:    "👤",

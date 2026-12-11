@@ -1,3 +1,4 @@
+import { propertyDetailsHref } from '@/lib/routes';
 import Link from "next/link";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { CURRENCY_SYMBOL, CurrencyEnum, PropertyType, TRANS_CATEGORIES } from "@/types/property";
@@ -278,7 +279,7 @@ const MapMarkerPopup = ({ property }: { property: PropertyType }) => {
         </span>
 
         {/* View Details CTA */}
-        <Link href={`/property/details/${property._id}`} style={{ textDecoration: "none" }}>
+        <Link href={propertyDetailsHref(property._id)} style={{ textDecoration: "none" }}>
           <button
             style={{
               display:        "flex",

@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -168,7 +169,7 @@ function UserDetailDialog({ id, onClose, onChanged }: { id: string | null; onClo
             <ul className="flex flex-col gap-1">
               {detail.recentListings.map((p) => (
                 <li key={p._id} className="flex justify-between gap-2 text-xs">
-                  <a href={`/property/details/${p._id}`} target="_blank" rel="noreferrer" className="truncate hover:underline">{p.title}</a>
+                  <a href={propertyDetailsHref(p._id)} target="_blank" rel="noreferrer" className="truncate hover:underline">{p.title}</a>
                   <Badge tone={statusTone(p.status)}>{p.status}</Badge>
                 </li>
               ))}

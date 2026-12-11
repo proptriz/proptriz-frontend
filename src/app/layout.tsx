@@ -6,6 +6,9 @@ import Script from "next/script";
 import AppContextProvider from "../context/AppContextProvider";
 import { ToastContainer } from "react-toastify";
 import GoogleScriptLoader from "@/components/GoogleScriptLoader";
+import NativeAppShell from "@/components/NativeAppShell";
+
+const isAppBuild = process.env.NEXT_PUBLIC_APP_TARGET === "mobile";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import LanguagePickerModal  from "@/components/LanguagePickerModal";
 import PushBootstrap from "@/components/PushBootstrap";
@@ -140,8 +143,16 @@ export default function RootLayout({
 
         <LanguageProvider>
           <AppContextProvider>
-            <GoogleScriptLoader />
-            <PushBootstrap />
+            {isAppBuild ? (
+              // App: native sign-in replaces the Google web button; web push
+              // doesn't run in an app WebView (native push is a later step).
+              <NativeAppShell />
+            ) : (
+              <>
+                <GoogleScriptLoader />
+                <PushBootstrap />
+              </>
+            )}
             {children}
 
             {/* Language picker modal — available everywhere via useLanguage().openPicker() */}

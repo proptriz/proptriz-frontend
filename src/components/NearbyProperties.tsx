@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -92,7 +93,7 @@ export default function NearbyProperties({ property }: { property: PropertyType 
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {items.slice(0, 4).map((item) => (
-            <Link key={item._id} href={`/property/details/${item._id}`}>
+            <Link key={item._id} href={propertyDetailsHref(item._id)}>
               <VerticalCard
                 id={item._id}
                 name={item.title}

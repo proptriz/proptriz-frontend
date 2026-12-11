@@ -1,4 +1,5 @@
 'use client';
+import { propertyDetailsHref } from '@/lib/routes';
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -105,7 +106,7 @@ export default function PropertyListPage() {
 
         <div className="grid grid-cols-2 gap-4 mt-4">
           {properties.map((item, key) => (
-            <Link href={`/property/details/${item._id}`} key={key}>
+            <Link href={propertyDetailsHref(item._id)} key={key}>
               {/* Property Card */}
               <VerticalCard
                 id={item._id}

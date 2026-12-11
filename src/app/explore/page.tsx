@@ -1,5 +1,6 @@
 // /app/explore/page.tsx
 'use client';
+import { propertyDetailsHref } from '@/lib/routes';
 
 import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import NavigationTabs from "@/components/shared/NavigationTabs";
@@ -348,7 +349,7 @@ export default function Page() {
                   }
                   {listedProperties.slice(0, FEATURED_AFTER_INDEX + 1).map((property, i) => (
                     <div key={property._id} ref={isLastCard(i) ? setObserverTarget : undefined}>
-                      <Link href={`/property/details/${property._id}?slug=${property.slug}`}>
+                      <Link href={propertyDetailsHref(property._id, property.slug)}>
                         <VerticalCard
                           id={property._id}
                           name={property.title}
@@ -384,7 +385,7 @@ export default function Page() {
                             key={property._id}
                             ref={isLastCard(globalIndex) ? setObserverTarget : undefined}
                           >
-                            <Link href={`/property/details/${property._id}?slug=${property.slug}`}>
+                            <Link href={propertyDetailsHref(property._id, property.slug)}>
                               <VerticalCard
                                 id={property._id}
                                 name={property.title}
@@ -432,7 +433,7 @@ export default function Page() {
                           key={property._id}
                           ref={isLastCard(globalIndex) ? setObserverTarget : undefined}
                         >
-                          <Link href={`/property/details/${property._id}?slug=${property.slug}`}>
+                          <Link href={propertyDetailsHref(property._id, property.slug)}>
                             <VerticalCard
                               id={property._id}
                               name={property.title}

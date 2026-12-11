@@ -1,0 +1,156 @@
+name: Proptriz Mobile
+
+# Builds the Android and iOS apps (Capacitor) from the static export of the
+# web app. See MOBILE.md for the settings below.
+#
+# Repository variables (Settings -> Secrets and variables -> Actions -> Variables):
+#   MOBILE_API_URL                full https backend URL, e.g. https://api.proptriz.com/api/v1
+#   NEXT_PUBLIC_SITE_URL          e.g. https://proptriz.com
+#   NEXT_PUBLIC_GOOGLE_CLIENT_ID  Google web client ID (also used by Android)
+#   NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID
+#   NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID   empty hides Pi sign-in in the app
+#
+# Optional secret ANDROID_DEBUG_KEYSTORE_BASE64: a fixed debug key (password "android",
+# alias "androiddebugkey") so Google sign-in works in the debug APK.
+# Optional secrets for a signed Android release (.aab for Google Play):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+
+on:
+  push:
+    branches: [dev, main, 'ft-mobile-**']
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_PUBLIC_APP_TARGET: mobile
+  NEXT_PUBLIC_API_URL: ${{ vars.MOBILE_API_URL }}
+  NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+  NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+  NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+  NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID: ${{ vars.NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID }}
+  APP_VERSION_NAME: 1.0.${{ github.run_number }}
+  ANDROID_VERSION_CODE: ${{ github.run_number }}
+
+jobs:
+  android:
+    name: 🤖 Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle and copy it into the Android project
+        run: npm run build:mobile && npx cap sync android
+
+      # A fixed debug key keeps the debug APK's SHA-1 stable, so it can be
+      # registered for Google sign-in. Without it each run gets a new key.
+      - name: Use the shared debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then echo "No shared debug keystore: using a new one."; exit 0; fi
+          mkdir -p ~/.android
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Decode release keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "No release keystore: skipping the signed bundle."; exit 0; fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "path=$RUNNER_TEMP/release.keystore" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release bundle
+        if: steps.keystore.outputs.path != ''
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proptriz-android-${{ env.APP_VERSION_NAME }}
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: warn
+
+  ios:
+    name: 🍎 iOS
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web bundle and copy it into the iOS project
+        run: npm run build:mobile && npx cap sync ios
+
+      - name: Google Sign-In URL scheme (reversed iOS client ID)
+        id: gscheme
+        run: |
+          ID="$NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID"
+          if [ -n "$ID" ]; then
+            # 1234-abc.apps.googleusercontent.com -> com.googleusercontent.apps.1234-abc
+            echo "scheme=com.googleusercontent.apps.${ID%.apps.googleusercontent.com}" >> "$GITHUB_OUTPUT"
+          else
+            echo "scheme=com.googleusercontent.apps.not-configured" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Unsigned simulator build: proves the project compiles. A signed build
+      # for TestFlight needs the Apple Developer account (see MOBILE.md).
+      - name: Build for the iOS simulator
+        working-directory: ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            GOOGLE_IOS_URL_SCHEME="${{ steps.gscheme.outputs.scheme }}" \
+            MARKETING_VERSION="$APP_VERSION_NAME" \
+            CURRENT_PROJECT_VERSION="$ANDROID_VERSION_CODE" \
+            build
+
+      - name: Package simulator app
+        run: cd ios/App/build/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/Proptriz-simulator.zip" App.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proptriz-ios-simulator-${{ env.APP_VERSION_NAME }}
+          path: Proptriz-simulator.zip

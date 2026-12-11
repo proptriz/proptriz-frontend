@@ -1,4 +1,5 @@
 'use client';
+import { propertyMapHref, propertyReviewsHref } from '@/lib/routes';
 
 import React, { useState, useEffect, useCallback } from "react";
 import { ReviewCard } from "@/components/shared/Cards";
@@ -292,7 +293,7 @@ const PropertyDetailsClient = ({ property }: { property: PropertyType }) => {
           </div>
 
           {/* Map thumbnail → links to detail map */}
-          <Link href={`/property/detail-map/${propertyId}`}>
+          <Link href={propertyMapHref(propertyId)}>
             <div className="rounded-2xl overflow-hidden border border-[#e5e7eb] cursor-pointer
                             hover:shadow-md transition-shadow">
               {/* Live map centred on the listing's pin; the whole card opens the full map */}
@@ -376,14 +377,14 @@ const PropertyDetailsClient = ({ property }: { property: PropertyType }) => {
                 <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
                   {reviews.slice(0, 6).map((review) => (
                     <div key={review._id} className="flex-shrink-0 w-[220px]">
-                      <Link href={`/property/reviews/${propertyId}`}>
+                      <Link href={propertyReviewsHref(propertyId)}>
                         <ReviewCard review={review} />
                       </Link>
                     </div>
                   ))}
                 </div>
                 <Link
-                  href={`/property/reviews/${propertyId}`}
+                  href={propertyReviewsHref(propertyId)}
                   className="text-[12px] font-bold text-[#1e5f74] block text-right mt-2"
                 >
                   {interpolate(t("detail_all_reviews"), { n: reviews.length })}

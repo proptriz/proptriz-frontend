@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { notificationsApi } from '@/services/notificationApi';
 import { useLanguage } from '@/i18n/LanguageContext';
 
@@ -9,8 +9,7 @@ import { useLanguage } from '@/i18n/LanguageContext';
  * Landing page for tracked alert links (https://proptriz.com/n/:id?c=push|email).
  * Records the open on the server, then goes to the stored destination.
  */
-export default function TrackedLinkPage() {
-  const { id } = useParams<{ id: string }>();
+export default function TrackedLinkScreen({ id }: { id: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const { t } = useLanguage();

@@ -61,6 +61,10 @@ keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androi
 keytool -list -v -keystore debug.keystore -storepass android
 ```
 
+CI decodes it, prints its SHA-1 in the "Use the shared debug keystore" step,
+signs with it through `ANDROID_DEBUG_KEYSTORE_PATH`, and writes the APK's
+SHA-1 to the run summary. Both must match the Android OAuth client.
+
 ### Secrets for the signed Android release
 
 Create an upload keystore once and keep it safe; losing it blocks updates

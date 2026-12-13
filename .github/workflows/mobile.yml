@@ -74,6 +74,13 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Show the debug APK's signing fingerprint
+        run: |
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          SHA1=$(keytool -printcert -jarfile "$APK" | grep -m1 "SHA1:" | awk '{print $2}')
+          echo "Debug APK SHA-1: $SHA1"
+          echo "Debug APK signing SHA-1: \`$SHA1\` (must match the Android OAuth client in Google Cloud)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Decode release keystore
         id: keystore
         env:

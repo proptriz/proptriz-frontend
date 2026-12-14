@@ -30,3 +30,28 @@ describe('record links', () => {
   });
 
 });
+
+describe('appRouteFromLink (push notification taps)', () => {
+  it('opens a tracked alert link as the app route, keeping its query', () => {
+    const r = load('mobile');
+    expect(r.appRouteFromLink('https://proptriz.com/n/abc?c=push')).toBe('/n?id=abc&c=push');
+    expect(r.appRouteFromLink('/n/abc/')).toBe('/n?id=abc');
+  });
+
+  it('maps a property link to the app route', () => {
+    const r = load('mobile');
+    expect(r.appRouteFromLink('https://proptriz.com/property/details/p1')).toBe('/property/details?id=p1');
+  });
+
+  it('keeps other paths on the site as they are', () => {
+    const r = load('mobile');
+    expect(r.appRouteFromLink('https://proptriz.com/notifications?tab=all')).toBe('/notifications?tab=all');
+  });
+
+  it('ignores empty and non-web links', () => {
+    const r = load('mobile');
+    expect(r.appRouteFromLink(undefined)).toBeNull();
+    expect(r.appRouteFromLink('')).toBeNull();
+    expect(r.appRouteFromLink('javascript:alert(1)')).toBeNull();
+  });
+});

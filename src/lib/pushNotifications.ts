@@ -4,6 +4,8 @@ import { initializeApp, getApps, FirebaseApp } from "firebase/app";
 import { getMessaging, onMessage, Messaging, getToken, deleteToken, isSupported } from "firebase/messaging";
 import {notificationsApi} from "@/services/notificationApi";
 import logger                              from "../../logger.config.mjs";
+import { isAppBuild } from "@/lib/platform";
+import { isNativePushAvailable, listenForNativePush, nativePushPermission, registerNativePush } from "@/lib/nativePush";
 
 const firebaseConfig = {
   apiKey:            process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -76,7 +78,9 @@ export function getEnvironmentInfo(): EnvironmentInfo {
     : 'default';
 
   let support: PushSupport;
-  if (!hasServiceWorker)    support = isIOSWebView ? 'ios-webview' : 'no-sw';
+  // The app uses native push (see nativePush.ts); its permission is read with getPushPermission().
+  if (isAppBuild) support = isNativePushAvailable() ? 'supported' : 'no-sw';
+  else if (!hasServiceWorker) support = isIOSWebView ? 'ios-webview' : 'no-sw';
   else if (isAndroidWebView) support = 'android-webview';
   else if (isIOSWebView)     support = 'ios-webview';
   else if (isIOS && !isStandalone) support = 'ios-install';
@@ -125,6 +129,11 @@ export interface PushRegistration {
  * permission prompt (used on app start).
  */
 export async function registerPush(language?: string, silent = false): Promise<PushRegistration> {
+  if (isAppBuild) {
+    if (!isNativePushAvailable()) return { token: null, reason: 'unsupported' };
+    return registerNativePush(language, silent);
+  }
+
   const env = getEnvironmentInfo();
 
   if (!isPushConfigured()) {
@@ -182,6 +191,15 @@ export async function registerPush(language?: string, silent = false): Promise<P
   }
 }
 
+/** This device's notification permission: the app asks Android, the web reads the browser's. */
+export async function getPushPermission(): Promise<'granted' | 'denied' | 'default'> {
+  if (isAppBuild) {
+    if (!isNativePushAvailable()) return 'default';
+    try { return await nativePushPermission(); } catch { return 'default'; }
+  }
+  return getEnvironmentInfo().notificationPermission;
+}
+
 /** Kept for callers that only need the token. */
 export async function registerPushNotifications(language?: string): Promise<string | null> {
   return (await registerPush(language)).token;
@@ -196,6 +214,8 @@ export async function registerPushNotifications(language?: string): Promise<stri
  * tells the caller so it can refresh the unread count.
  */
 export function listenForForegroundPush(onReceive: () => void): () => void {
+  // Taps are handled in NativeAppShell, which can route inside the app.
+  if (isAppBuild) return isNativePushAvailable() ? listenForNativePush(onReceive) : () => undefined;
   if (!isPushConfigured()) return () => undefined;
 
   let unsubscribe: (() => void) | undefined;

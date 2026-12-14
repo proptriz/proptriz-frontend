@@ -143,16 +143,10 @@ export default function RootLayout({
 
         <LanguageProvider>
           <AppContextProvider>
-            {isAppBuild ? (
-              // App: native sign-in replaces the Google web button; web push
-              // doesn't run in an app WebView (native push is a later step).
-              <NativeAppShell />
-            ) : (
-              <>
-                <GoogleScriptLoader />
-                <PushBootstrap />
-              </>
-            )}
+            {/* App: native sign-in replaces the Google web button. PushBootstrap
+                uses native push in the app and web push on the site. */}
+            {isAppBuild ? <NativeAppShell /> : <GoogleScriptLoader />}
+            <PushBootstrap />
             {children}
 
             {/* Language picker modal — available everywhere via useLanguage().openPicker() */}

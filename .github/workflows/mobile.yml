@@ -9,6 +9,8 @@ name: Proptriz Mobile
 #   NEXT_PUBLIC_GOOGLE_CLIENT_ID  Google web client ID (also used by Android)
 #   NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID
 #   NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID   empty hides Pi sign-in in the app
+#   GOOGLE_SERVICES_JSON          Android push: the google-services.json of the backend's Firebase
+#                                 project (app com.proptriz.app). Empty keeps push off in the app.
 #
 # Optional secret ANDROID_DEBUG_KEYSTORE_BASE64: a fixed debug key (password "android",
 # alias "androiddebugkey") so Google sign-in works in the debug APK.
@@ -56,6 +58,16 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Written before the web build: NEXT_PUBLIC_NATIVE_PUSH is baked into the bundle.
+      - name: Firebase config for push notifications
+        env:
+          GOOGLE_SERVICES_JSON: ${{ vars.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then echo "No GOOGLE_SERVICES_JSON: push stays off in this build."; exit 0; fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          node -e "const j=require('./android/app/google-services.json'); const ok=j.client.some(c=>c.client_info.android_client_info.package_name==='com.proptriz.app'); console.log('Firebase project:', j.project_info.project_id); if(!ok){console.error('google-services.json has no com.proptriz.app client'); process.exit(1)}"
+          echo "NEXT_PUBLIC_NATIVE_PUSH=1" >> "$GITHUB_ENV"
 
       - name: Build web bundle and copy it into the Android project
         run: npm run build:mobile && npx cap sync android

@@ -6,9 +6,16 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { App } from "@capacitor/app";
 import { isNativeApp } from "@/lib/platform";
+import { isNativePushAvailable, listenForNativePushTaps } from "@/lib/nativePush";
+import { appRouteFromLink } from "@/lib/routes";
 
-/** Android back button: back in history, or leave the app from the first screen. Renders nothing. */
+/**
+ * Android back button: back in history, or leave the app from the first screen.
+ * Tapping a push notification opens its screen. Renders nothing.
+ */
 export default function NativeAppShell() {
+  const router = useRouter();
+
   useEffect(() => {
     if (!isNativeApp()) return;
     const handle = App.addListener("backButton", ({ canGoBack }) => {
@@ -19,6 +26,13 @@ export default function NativeAppShell() {
       void handle.then((h) => h.remove());
     };
   }, []);
+
+  useEffect(() => {
+    if (!isNativePushAvailable()) return;
+    return listenForNativePushTaps((link) => {
+      router.push(appRouteFromLink(link) ?? "/notifications");
+    });
+  }, [router]);
 
   return null;
 }

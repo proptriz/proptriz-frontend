@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/context/AppContextProvider';
-import { registerPush, getEnvironmentInfo, PushSupport, PushFailure } from '@/lib/pushNotifications';
+import { registerPush, getEnvironmentInfo, getPushPermission, PushSupport, PushFailure } from '@/lib/pushNotifications';
 import logger from "../../logger.config.mjs";
 import { notificationsApi } from '@/services/notificationApi';
 import { useNotificationSettings } from '@/hooks/useNotificationSettings';
@@ -243,25 +243,33 @@ export function NotificationSettingsPage() {
   useEffect(() => {
     const env = getEnvironmentInfo();
     setPushSupport(env.support);
-    if (env.support === 'supported') {
-      setPushPerm(env.notificationPermission);
-    } else {
+    if (env.support !== 'supported') {
       setPushPerm('unsupported');
+      return;
     }
+    setPushPerm(env.notificationPermission);
+    // In the app the permission comes from Android, which is only known asynchronously.
+    let live = true;
+    getPushPermission().then((perm) => { if (live) setPushPerm(perm); }).catch(() => undefined);
+    return () => { live = false; };
   }, []);
+
+  // Push counts as on only if this device has permission AND the server has it switched on.
+  // Uses pushPerm, not the browser's Notification API, which the app doesn't have.
+  useEffect(() => {
+    if (!settings) return;
+    const pushOn = pushPerm === 'granted' && !!settings.pushEnabled;
+    setChannels((c) => ({ ...c, push: pushOn }));
+  }, [pushPerm, settings]);
 
   // Seed the form from the shared settings instead of fetching again.
   // Re-runs (idempotently) whenever `settings` is updated elsewhere, e.g. after save.
   useEffect(() => {
     if (!settings) return;
-    // Push counts as on only if this browser has permission AND the server has it switched on.
-    const env = getEnvironmentInfo();
-    const pushOn = env.support === 'supported' && env.notificationPermission === 'granted' && !!settings.pushEnabled;
     setChannels((c) => ({
       ...c,
       email:    !!settings.emailEnabled,
       whatsapp: !!settings.whatsappEnabled,
-      push:     pushOn,
     }));
     setEmail(settings.email || '');
     setWhatsapp(settings.whatsappNumber || '');
@@ -318,7 +326,7 @@ export function NotificationSettingsPage() {
         setChannels((c) => ({ ...c, push: true }));
       } else {
         const env = getEnvironmentInfo();
-        if (env.hasNotificationAPI) setPushPerm(env.notificationPermission);
+        if (env.hasNotificationAPI || env.support === 'supported') setPushPerm(await getPushPermission());
         setPushError(result.reason ?? 'failed');
       }
     } catch (err) {

@@ -61,6 +61,10 @@ keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androi
 keytool -list -v -keystore debug.keystore -storepass android
 ```
 
+CI decodes it, prints its SHA-1 in the "Use the shared debug keystore" step,
+signs with it through `ANDROID_DEBUG_KEYSTORE_PATH`, and writes the APK's
+SHA-1 to the run summary. Both must match the Android OAuth client.
+
 ### Secrets for the signed Android release
 
 Create an upload keystore once and keep it safe; losing it blocks updates
@@ -96,6 +100,20 @@ Then set `ANDROID_KEYSTORE_BASE64` (the file, base64-encoded),
   the page shows an **Open the Proptriz app** button.
 - To check: a Pi account that signs in on the web and in the app should be the
   same Proptriz user (same Pi `uid`).
+
+### Firebase (push notifications on Android)
+- Use the Firebase project the backend sends from (`FIREBASE_PROJECT_ID`; the
+  site's `NEXT_PUBLIC_FIREBASE_PROJECT_ID`). A token from another project can't
+  be sent to.
+- Project settings → **Add app** → Android, package `com.proptriz.app`.
+  Download `google-services.json` and paste its whole contents into the
+  repository variable `GOOGLE_SERVICES_JSON`. CI writes it to
+  `android/app/google-services.json` (git-ignored) and builds with
+  `NEXT_PUBLIC_NATIVE_PUSH=1`; without it the app keeps push off.
+- The app registers its token with `platform: "android"`. The backend adds an
+  `android.notification` block (channel `proptriz_alerts`) to every message so
+  Android shows alerts while the app is closed; browsers ignore that block.
+- iOS push needs an APNs key from an Apple Developer account (not done yet).
 
 ### Apple (needs an Apple Developer account, $99/year)
 - Register the App ID `com.proptriz.app` with **Sign in with Apple** enabled.

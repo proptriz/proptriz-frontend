@@ -26,6 +26,7 @@ import {
 } from '@/lib/piSignIn';
 import { onIncompletePaymentFound } from '@/config/payment';
 import { useRouter } from 'next/navigation';
+import { toast } from "react-toastify";
 import { isNativeApp } from "@/lib/platform";
 import {
   restoreNativeSession,
@@ -326,6 +327,8 @@ const AppContextProvider = ({ children }: AppContextProviderProps) => {
       }
       // Closing the Google/Apple sheet also lands here: back to the sign-in card, no alarm.
       logger.warn(`Native ${provider} sign-in did not complete:`, error);
+      const reason = nativeSignInErrorMessage(error);
+      if (reason) toast.error(`Sign-in failed: ${reason}`);
       setLoginStage("");
     } finally {
       setIsSigningInUser(false);
@@ -462,4 +465,13 @@ export function useAuth() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error('useAuth must be used within <AuthProvider>');
   return ctx;
+}
+
+/** A short reason for a failed native sign-in, or null when the user just closed the sheet. */
+function nativeSignInErrorMessage(error: unknown): string | null {
+  const err = error as { code?: string; message?: string; response?: { status?: number; data?: { message?: string } } };
+  const message = err?.response?.data?.message ?? err?.message ?? String(error);
+  if (err?.code === 'USER_CANCELLED' || /cancel/i.test(message)) return null;
+  const status = err?.response?.status;
+  return (status ? `${status} ${message}` : message).slice(0, 200);
 }

@@ -22,10 +22,10 @@ export const notificationsApi = {
   sendTestAlert: () => axiosClient.post<TestAlertResult>('/notifications/test'),
   unregisterPushNotifications: (fcmToken: string) =>
     axiosClient.delete('/notifications/token', { data: { fcmToken } }),
-  saveTokenToServer: (fcmToken: string, language?: string) =>
+  saveTokenToServer: (fcmToken: string, language?: string, platform: 'web' | 'android' | 'ios' = 'web') =>
     axiosClient.post('/notifications/token', {
       fcmToken,
-      platform: 'web',
+      platform,
       appVersion: APP_VERSION,
       language,
     }, { skipErrorOverlay: true }), // background registration, retried on next visit

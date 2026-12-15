@@ -28,6 +28,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Same channel as ANDROID_CHANNEL_ID in src/lib/nativePush.ts. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="proptriz_alerts" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -40,6 +45,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+: needed to show push notifications (asked from the alert settings). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Nearby listings and the map use the device location. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

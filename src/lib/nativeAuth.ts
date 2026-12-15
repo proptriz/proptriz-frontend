@@ -71,6 +71,9 @@ function initSocialLogin() {
         iOSClientId,
         iOSServerClientId: webClientId,
         mode: 'online',
+        // The backend only needs the ID token. Without this, Android runs a second
+        // "authorize" step that the stock BridgeActivity cannot route, and sign-in fails.
+        skipAuthOnlyAuthorizationAfterSignIn: true,
       },
       apple: nativePlatform() === 'ios' ? {} : undefined,
     }).catch((err) => {

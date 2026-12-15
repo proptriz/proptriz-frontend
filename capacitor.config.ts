@@ -18,6 +18,10 @@ const config: CapacitorConfig = {
       backgroundColor: '#143d4d',
       showSpinner: false,
     },
+    // Show alerts in the tray while the app is open too; by default they stay silent.
+    PushNotifications: {
+      presentationOptions: ['banner', 'list', 'sound', 'badge'],
+    },
     SocialLogin: {
       providers: {
         google: true,

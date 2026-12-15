@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref, propertyEditHref } from '@/lib/routes';
 
 import { useState, useContext, useCallback, useEffect } from "react";
 import { useRouter }      from "next/navigation";
@@ -573,8 +574,8 @@ export default function AddPropertyPage() {
                   <li key={d.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className="truncate font-semibold text-[#111827]">{d.title}</span>
                     <span className="flex gap-3 shrink-0 text-xs font-semibold">
-                      <a href={`/property/details/${d.id}`} target="_blank" rel="noreferrer" className="text-[#1e5f74] underline">{t("add_dup_view")}</a>
-                      <a href={`/property/edit/${d.id}`} className="text-[#1e5f74] underline">{t("add_dup_edit")}</a>
+                      <a href={propertyDetailsHref(d.id)} target="_blank" rel="noreferrer" className="text-[#1e5f74] underline">{t("add_dup_view")}</a>
+                      <a href={propertyEditHref(d.id)} className="text-[#1e5f74] underline">{t("add_dup_edit")}</a>
                     </span>
                   </li>
                 ))}

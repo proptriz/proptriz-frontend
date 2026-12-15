@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -50,7 +51,7 @@ function ListingCard({ l, tag }: { l: AdminFlagListing | null; tag: string }) {
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={l.banner} alt="" className="w-full h-32 object-cover rounded-lg mb-2" />
         : <div className="w-full h-32 rounded-lg mb-2 bg-gray-100 grid place-items-center text-xs text-gray-400">No photo</div>}
-      <a href={`/property/details/${l._id}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline block truncate">{l.title}</a>
+      <a href={propertyDetailsHref(l._id)} target="_blank" rel="noreferrer" className="font-semibold hover:underline block truncate">{l.title}</a>
       <p className="text-xs text-gray-600 tabular-nums">{l.currency} {fmt(l.price)}{l.period ? ` / ${l.period}` : ""} · {label(l.category)} · {l.listed_for}</p>
       <p className="text-xs text-gray-600 mt-1">
         <a href={`/admin/users?id=${l.user}`} className="hover:underline">@{l.username}</a> · listed {fmtDate(l.createdAt)}{" "}

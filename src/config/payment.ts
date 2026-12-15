@@ -10,6 +10,10 @@ export const onIncompletePaymentFound = (payment: PaymentDTO) => {
 }
 
 export const payWithPi = async (paymentData: PaymentDataType, onComplete:any, onFail:any) => {
+  if (!paymentsAvailable) {
+    onFail?.(new Error("Payments are not available in the app"));
+    return;
+  }
   const onReadyForServerApproval = (paymentId: string) => {
     axiosClient.post('/payments/approve', {paymentId}, config);
   }
@@ -63,3 +67,9 @@ export const payWithPi = async (paymentData: PaymentDataType, onComplete:any, on
 
   return paymentId;
 }
+/**
+ * Paid features are web / Pi Browser only. The Android and iOS apps hide
+ * them: Pi payments need Pi Browser, and the app stores have their own rules
+ * for selling digital goods. Hide any purchase UI behind this flag.
+ */
+export const paymentsAvailable = process.env.NEXT_PUBLIC_APP_TARGET !== 'mobile';

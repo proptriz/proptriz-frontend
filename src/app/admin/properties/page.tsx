@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -127,7 +128,7 @@ export default function AdminPropertiesPage() {
               {data.items.map((p) => (
                 <tr key={p._id}>
                   <td className="py-2 pr-3 max-w-[260px]">
-                    <a href={`/property/details/${p._id}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline block truncate">{p.title}</a>
+                    <a href={propertyDetailsHref(p._id)} target="_blank" rel="noreferrer" className="font-semibold hover:underline block truncate">{p.title}</a>
                     <span className="text-xs text-gray-500 block truncate">{[p.place?.subregion, p.place?.region, p.country].filter(Boolean).join(", ") || p.address}</span>
                   </td>
                   <td className="py-2 pr-3 text-xs">

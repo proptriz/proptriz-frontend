@@ -1,4 +1,5 @@
 'use client';
+import { propertyDetailsHref, propertyEditHref } from '@/lib/routes';
 
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { BackButton } from "@/components/shared/BackButton";
@@ -335,7 +336,7 @@ export default function ProfilePage() {
                         style={{ background: "rgba(255,255,255,0.92)" }}
                       >
                         <Link
-                          href={`/property/details/${item._id}`}
+                          href={propertyDetailsHref(item._id)}
                           className="w-8 h-8 rounded-full flex items-center justify-center
                                      bg-[#e0f0f5] text-[#1e5f74]
                                      hover:bg-[#1e5f74] hover:text-white transition-colors"
@@ -344,7 +345,7 @@ export default function ProfilePage() {
                           <FaEye size={14} />
                         </Link>
                         <Link
-                          href={`/property/edit/${item._id}`}
+                          href={propertyEditHref(item._id)}
                           className="w-8 h-8 rounded-full flex items-center justify-center
                                      bg-[#e0f0f5] text-[#1e5f74]
                                      hover:bg-[#1e5f74] hover:text-white transition-colors"

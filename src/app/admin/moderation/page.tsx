@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -75,7 +76,7 @@ function Reviews() {
                   {r.sender ? <a href={`/admin/users?id=${r.sender._id}`} className="hover:underline">{r.sender.display_name}</a> : "Deleted user"}
                 </td>
                 <td className="py-2 pr-3 text-xs max-w-[200px] truncate">
-                  {r.property ? <a href={`/property/details/${r.property._id}`} target="_blank" rel="noreferrer" className="hover:underline">{r.property.title}</a> : "Deleted listing"}
+                  {r.property ? <a href={propertyDetailsHref(r.property._id)} target="_blank" rel="noreferrer" className="hover:underline">{r.property.title}</a> : "Deleted listing"}
                 </td>
                 <td className="py-2 pr-3 text-xs whitespace-nowrap">{fmtDate(r.createdAt)}</td>
                 <td className="py-2 text-right"><Button small variant="danger" onClick={() => setToDelete(r)}>Delete</Button></td>

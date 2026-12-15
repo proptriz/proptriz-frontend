@@ -1,4 +1,5 @@
 "use client";
+import { propertyDetailsHref } from '@/lib/routes';
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -93,7 +94,7 @@ export default function PostcodeReviewTab() {
               <tr key={p._id}>
                 <td className="py-2 pr-2"><input type="checkbox" aria-label={`Select ${p.title}`} checked={picked.includes(p._id)} onChange={() => toggle(p._id)} /></td>
                 <td className="py-2 pr-3 max-w-[240px]">
-                  <a href={`/property/details/${p._id}`} target="_blank" rel="noreferrer" className="font-semibold hover:underline block truncate">{p.title}</a>
+                  <a href={propertyDetailsHref(p._id)} target="_blank" rel="noreferrer" className="font-semibold hover:underline block truncate">{p.title}</a>
                   <span className="text-xs text-gray-500 block truncate">{p.address} · @{p.username}</span>
                 </td>
                 <td className="py-2 pr-3 text-xs">{[p.place.area, p.place.subregion, p.place.region].filter(Boolean).join(", ") || "—"}</td>

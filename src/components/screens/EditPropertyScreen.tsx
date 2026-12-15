@@ -1,0 +1,776 @@
+"use client";
+
+import { useState, useContext, useCallback, useEffect } from "react";
+import { useRouter }       from "next/navigation";
+import { toast }           from "react-toastify";
+import { IoClose }         from "react-icons/io5";
+import { FaPlus }          from "react-icons/fa";
+
+import {
+  CategoryEnum, CurrencyEnum, ListForEnum, NegotiableEnum,
+  PropertyStatusEnum, RenewalEnum, type PropertyType,
+} from "@/types/property";
+
+import TogglePills  from "@/components/TogglePills";
+import Counter      from "@/components/Counter";
+import PriceInput   from "@/components/PriceInput";
+import MapPreview   from "@/components/MapPreview";
+import PostcodeField from "@/components/PostcodeField";
+import ImageManager from "@/components/ImageManager";
+
+import { AppContext }           from "@/context/AppContextProvider";
+import PropertyLocationModal from "@/components/PropertyLocationModal";
+import { getPropertyById, updateProperty, deleteUserProperty } from "@/services/propertyApi";
+import getUserPosition           from "@/utils/getUserPosition";
+import logger                    from "../../../logger.config.mjs";
+import { BackButton } from "@/components/shared/BackButton";
+import ConfirmSheet from "@/components/shared/ConfirmSheet";
+import { useLanguage } from "@/i18n/LanguageContext";
+import { interpolate } from "@/i18n/translations";
+
+// ─── Facility data ────────────────────────────────────────────────────────────
+
+const FEATURE_ICONS: Record<string, string> = {
+  "Parking Lot":       "🅿️",
+  "Pet Allowed":       "🐾",
+  "Garden":            "🌿",
+  "Gym":               "🏋️",
+  "Park":              "🏞️",
+  "Home Theatre":      "🎬",
+  "Kid's Friendly":    "👶",
+  "Electricity":       "⚡",
+  "Water Supply":      "💧",
+  "Drainage System":   "🚿",
+  "Security Services": "🔒",
+};
+const DEFAULT_FEATURES = Object.keys(FEATURE_ICONS);
+
+const CATEGORIES = [
+  { value: CategoryEnum.house,    icon: "🏠", label: "House"    },
+  { value: CategoryEnum.shortlet, icon: "🛎️", label: "Shortlet" },
+  { value: CategoryEnum.hotel,    icon: "🏨", label: "Hotel"    },
+  { value: CategoryEnum.office,   icon: "🏢", label: "Office"   },
+  { value: CategoryEnum.land,     icon: "🏘️", label: "Land"    },
+  { value: CategoryEnum.shop,     icon: "🏪", label: "Shop"     },
+  { value: CategoryEnum.others,   icon: "🏗️", label: "Others"  },
+];
+
+// ─── Focus helpers ────────────────────────────────────────────────────────────
+
+const onFocusTeal = (el: HTMLElement) => {
+  el.style.borderColor = "#1e5f74";
+  el.style.background  = "white";
+  el.style.boxShadow   = "0 0 0 3px rgba(30,95,116,0.1)";
+};
+const onBlurTeal = (el: HTMLElement) => {
+  el.style.borderColor = "#e5e7eb";
+  el.style.background  = "#f9fafb";
+  el.style.boxShadow   = "none";
+};
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+function EditSection({ icon, title, children }: {
+  icon: string; title: string; children: React.ReactNode;
+}) {
+  return (
+    <div
+      className="bg-white rounded-2xl border border-[#e5e7eb] overflow-hidden"
+      style={{ boxShadow: "0 2px 12px rgba(30,95,116,0.06)" }}
+    >
+      <div
+        className="flex items-center gap-2 px-4 py-3 border-b border-[#f0f0f0]"
+        style={{ background: "#f5f7f9" }}
+      >
+        <span className="text-base">{icon}</span>
+        <p className="text-[11px] font-bold text-[#4b5563] uppercase tracking-[0.7px]">
+          {title}
+        </p>
+      </div>
+      <div className="p-4">{children}</div>
+    </div>
+  );
+}
+
+function Spinner({ size = 16, color = "white" }: { size?: number; color?: string }) {
+  return (
+    <div
+      className="rounded-full border-2 animate-spin flex-shrink-0"
+      style={{
+        width: size, height: size,
+        borderColor: `${color}40`,
+        borderTopColor: color,
+      }}
+    />
+  );
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default function EditPropertyPage({ id: propertyId }: { id: string }) {
+  const router             = useRouter();
+  const { authUser }       = useContext(AppContext);
+  const { t }              = useLanguage();
+
+  const CATEGORIES = [
+    { value: CategoryEnum.house,    icon: "🏠", labelKey: "cat_apartment" as const },
+    { value: CategoryEnum.shortlet, icon: "🛎️", labelKey: "cat_shortlet"  as const },
+    { value: CategoryEnum.hotel,    icon: "🏨", labelKey: "cat_hotel"     as const },
+    { value: CategoryEnum.office,   icon: "🏢", labelKey: "cat_office"    as const },
+    { value: CategoryEnum.land,     icon: "🏘️", labelKey: "cat_land"      as const },
+    { value: CategoryEnum.shop,     icon: "🏪", labelKey: "cat_shop"      as const },
+    { value: CategoryEnum.others,   icon: "🏗️", labelKey: "cat_others"   as const },
+  ];
+
+  // ── Fetched data ─────────────────────────────────────────────────────────
+  const [property,   setProperty]   = useState<PropertyType | null>(null);
+  const [isFetching, setIsFetching] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
+  // ── Editable fields ──────────────────────────────────────────────────────
+  const [formData,    setFormData]    = useState<Partial<PropertyType>>({});
+  const [currency,    setCurrency]    = useState<CurrencyEnum>(CurrencyEnum.ngn);
+  const [negotiable,  setNegotiable]  = useState<NegotiableEnum>(NegotiableEnum.Negotiable);
+  const [features,    setFeatures]    = useState<string[]>([]);
+  const [propCoordinates, setPropCoordinates] = useState<[number, number]>([9.0820, 8.6753]);
+  const [postcodeInput, setPostcodeInput] = useState(""); // Nigeria postcode typed by the agent (optional)
+  const [userCoordinates, setUserCoordinates] = useState<[number, number]>([9.0820, 8.6753]);
+
+  // ── UI flags ─────────────────────────────────────────────────────────────
+  const [isSaving,          setIsSaving]          = useState(false);
+  const [isDeleting,        setIsDeleting]        = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [openLocPicker,     setOpenLocPicker]     = useState(false);
+
+  const updateForm = useCallback((key: keyof PropertyType, value: unknown) =>
+    setFormData((prev) => ({ ...prev, [key]: value })),
+  []);
+
+  // ── GPS lazy-fetch ───────────────────────────────────────────────────────
+  const openLocationPicker = useCallback(async () => {
+    try {
+      const coords = await getUserPosition();
+      setUserCoordinates(coords);
+    } catch (err) {
+      logger.warn("getUserPosition failed:", err);
+    }
+    setOpenLocPicker(true);
+  }, []);
+
+  const handleLocationSelect = useCallback((lat: number, lng: number) => {
+    setPropCoordinates([lat, lng]);
+    toast.success(`${t("add_toast_pinned")}: (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
+  }, []);
+
+  // ── Fetch property ───────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!propertyId) return;
+    let mounted = true;
+    setIsFetching(true);
+    setFetchError(null);
+
+    (async () => {
+      try {
+        const res = await getPropertyById(propertyId);
+        if (!mounted) return;
+        if (!res?._id) { setFetchError(t("edt_not_found")); return; }
+
+        setProperty(res);
+        setFormData(res);
+        if (typeof res.latitude === "number" && typeof res.longitude === "number")
+          setPropCoordinates([res.latitude, res.longitude]);
+        setCurrency(res.currency ?? CurrencyEnum.ngn);
+        setNegotiable(res.negotiable ? NegotiableEnum.Negotiable : NegotiableEnum.NonNegotiable);
+        setFeatures(res.features ?? []);
+      } catch (err: unknown) {
+        if (mounted) {
+          logger.error("getPropertyById failed:", err);
+          setFetchError(t("edt_error"));
+        }
+      } finally {
+        if (mounted) setIsFetching(false);
+      }
+    })();
+
+    return () => { mounted = false; };
+  }, [propertyId]);
+
+  // ── Feature helpers ─────────────────────────────────────────────────────
+  const toggleFeature       = (l: string)                => setFeatures((p) => p.includes(l) ? p.filter((f) => f !== l) : [...p, l]);
+  const addCustomFeature    = ()                          => setFeatures((p) => [...p, `__custom_${Date.now()}`]);
+  const updateCustomFeature = (old: string, val: string) => setFeatures((p) => p.map((f) => f === old ? val : f));
+  const removeCustomFeature = (val: string)               => setFeatures((p) => p.filter((f) => f !== val));
+  const customFeatures     = features.filter((f) => !DEFAULT_FEATURES.includes(f));
+
+  // ── Save (text fields only — photos handled by ImageManager) ────────────
+  //
+  //  This is the key architectural improvement: handleSave sends ONLY the
+  //  property metadata. Photos are never bundled here. ImageManager handles
+  //  each photo as a separate, independently compressed API call — so a
+  //  slow photo upload can never block or fail the property text update.
+  //
+  const handleSave = useCallback(async () => {
+    if (!authUser) {
+      toast.error(t("edt_login_save"));
+      return;
+    }
+    if (!formData.title?.trim())                     { toast.warn(t("edt_val_title")); return; }
+    if (!formData.price || Number(formData.price) <= 0) { toast.warn(t("edt_val_price")); return; }
+    if (!formData.address?.trim())                   { toast.warn(t("edt_val_address")); return; }
+
+    const payload: Partial<PropertyType> = {
+      ...formData,
+      currency,
+      negotiable:     negotiable === NegotiableEnum.Negotiable,
+      latitude:       propCoordinates[0],
+      longitude:      propCoordinates[1],
+      features:       features.filter((f) => f && !f.startsWith("__custom_")),
+      period:         formData.listed_for === ListForEnum.rent ? formData.period : undefined,
+      user:           undefined, // never overwrite ownership
+      images:         undefined, // never overwrite images via this endpoint
+      postcode:       undefined, // server-owned: resolved from the pin
+      place:          undefined, // server-owned
+      country:        undefined, // server-owned
+      ...(postcodeInput.trim() ? { postcode_input: postcodeInput.trim() } : {}),
+    };
+
+    try {
+      setIsSaving(true);
+      const updated = await updateProperty(propertyId, payload);
+
+      if (updated) {
+        toast.success(t("edt_updated"));
+        setProperty(updated);
+        setFormData(updated);
+        setCurrency(updated.currency ?? CurrencyEnum.ngn);
+        setNegotiable(updated.negotiable ? NegotiableEnum.Negotiable : NegotiableEnum.NonNegotiable);
+        setFeatures(updated.features       ?? []);
+        if (typeof updated.latitude === "number" && typeof updated.longitude === "number")
+          setPropCoordinates([updated.latitude, updated.longitude]);
+        setPostcodeInput("");
+        logger.info("Property updated:", updated._id);
+      }
+    } catch (err: unknown) {
+      logger.error("updateProperty failed:", err);
+      toast.error(err instanceof Error ? err.message : t("edt_failed"));
+    } finally {
+      setIsSaving(false);
+    }
+  }, [authUser, formData, currency, negotiable, propCoordinates, features, propertyId, postcodeInput]);
+
+  // ── Delete ───────────────────────────────────────────────────────────────
+  const handleDelete = useCallback(async () => {
+    if (!authUser) { toast.error(t("edt_login_save")); return; }
+    try {
+      setIsDeleting(true);
+      await deleteUserProperty(propertyId);
+      toast.success(t("edt_deleted"));
+      router.replace("/profile");
+    } catch (err: unknown) {
+      logger.error("deleteProperty failed:", err);
+      toast.error(err instanceof Error ? err.message : t("edt_failed"));
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteConfirm(false);
+    }
+  }, [authUser, propertyId, router]);
+
+  // ── Loading / error screens ──────────────────────────────────────────────
+  if (isFetching) {
+    return (
+      <div className="h-screen-safe flex flex-col items-center justify-center gap-4"
+           style={{ background: "#f5f7f9", fontFamily: "'DM Sans', sans-serif" }}>
+        <div className="w-12 h-12 rounded-full border-4 border-[#e0f0f5] animate-spin"
+             style={{ borderTopColor: "#1e5f74" }} />
+        <p className="text-[13px] text-[#9ca3af]">{t("edt_loading")}</p>
+      </div>
+    );
+  }
+
+  if (fetchError || !property) {
+    return (
+      <div className="h-screen-safe flex flex-col items-center justify-center gap-4 px-6"
+           style={{ background: "#f5f7f9", fontFamily: "'DM Sans', sans-serif" }}>
+        <span className="text-4xl">🏚️</span>
+        <p className="text-[14px] font-semibold text-[#4b5563] text-center">
+          {fetchError ?? t("edt_not_found")}
+        </p>
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="px-5 py-2.5 rounded-xl text-white text-sm font-bold"
+          style={{ background: "linear-gradient(135deg,#143d4d,#1e5f74)" }}
+        >
+          {t("edt_go_back")}
+        </button>
+      </div>
+    );
+  }
+
+  const isExpired = !!property.expired_by && new Date(property.expired_by) < new Date();
+
+  const statusOrder: PropertyStatusEnum[] = [
+    PropertyStatusEnum.available,
+    PropertyStatusEnum.rented,
+    PropertyStatusEnum.sold,
+  ];
+
+  // ─────────────────────────────────────────────────────────────────────────
+  return (
+    <>
+      <div
+        className="page-scroll pb-12"
+        style={{ background: "#f5f7f9", fontFamily: "'DM Sans', sans-serif" }}
+      >
+
+        {/* ── Hero header ───────────────────────────────────────────────── */}
+        <div
+          className="relative px-4 pt-12 pb-6"
+          style={{ background: "linear-gradient(160deg,#143d4d 0%,#1e5f74 100%)" }}
+        >
+          <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden>
+            <div style={{ position:"absolute", top:-50, right:-50, width:180, height:180, borderRadius:"50%", border:"1px solid rgba(240,165,0,0.12)" }} />
+            <div style={{ position:"absolute", bottom:-30, left:-30, width:120, height:120, borderRadius:"50%", border:"1px solid rgba(255,255,255,0.07)" }} />
+          </div>
+
+          <div className="flex items-center gap-3.5 relative z-10">
+            <BackButton />
+
+            <div className="flex-1 min-w-0">
+              <h1 className="text-white text-[20px] font-black leading-tight"
+                  style={{ fontFamily: "'Raleway', sans-serif" }}>
+                {t("edt_title")}
+              </h1>
+              <p className="text-white/65 text-[12px] mt-0.5 truncate">
+                {formData.title ?? property.title ?? "Update your listing"}
+              </p>
+            </div>
+
+            {/* Status pill — tap to cycle */}
+            <button
+              type="button"
+              onClick={() => {
+                const idx = statusOrder.indexOf(formData.status as PropertyStatusEnum);
+                updateForm("status", statusOrder[(idx + 1) % statusOrder.length]);
+              }}
+              className="px-3 py-1.5 rounded-full text-[11px] font-bold flex-shrink-0
+                         border border-white/20 transition-all active:scale-95"
+              style={{ background: "rgba(255,255,255,0.12)", color: "white" }}
+              title="Tap to change status"
+            >
+              {formData.status === PropertyStatusEnum.available ? "✅" :
+               formData.status === PropertyStatusEnum.rented    ? "⏳" : "❌"}
+              {" "}{formData.status ?? property.status}
+            </button>
+          </div>
+
+          {isExpired && (
+            <div
+              className="relative z-10 mt-3 flex items-center gap-2 px-3 py-2 rounded-xl"
+              style={{ background: "rgba(239,68,68,0.18)", border: "1px solid rgba(239,68,68,0.3)" }}
+            >
+              <span className="text-sm">⚠️</span>
+              <p className="text-[12px] text-red-200 font-semibold">
+                {t("edt_expired_warn")}
+              </p>
+            </div>
+          )}
+
+          <div className="absolute bottom-0 left-0 right-0 h-4 bg-[#f5f7f9]"
+               style={{ borderRadius: "20px 20px 0 0" }} />
+        </div>
+
+        {/* ── Sections ──────────────────────────────────────────────────── */}
+        <div className="flex flex-col gap-4 px-4 pt-2">
+
+          {/* Category */}
+          <EditSection icon="🏷️" title={t("edt_prop_type")}>
+            <div className="grid grid-cols-4 gap-2">
+              {CATEGORIES.map((cat) => {
+                const active = formData.category === cat.value;
+                return (
+                  <button
+                    key={cat.value}
+                    type="button"
+                    onClick={() => updateForm("category", cat.value)}
+                    className="flex flex-col items-center gap-1 py-2.5 rounded-xl
+                               border-[1.5px] text-[10px] font-medium transition-all cursor-pointer"
+                    style={active
+                      ? { borderColor:"#1e5f74", background:"#e0f0f5", color:"#1e5f74", fontWeight:700 }
+                      : { borderColor:"#e5e7eb", color:"#4b5563" }}
+                    onMouseEnter={(e) => { if (!active) (e.currentTarget as HTMLButtonElement).style.borderColor = "#1e5f74"; }}
+                    onMouseLeave={(e) => { if (!active) (e.currentTarget as HTMLButtonElement).style.borderColor = "#e5e7eb"; }}
+                  >
+                    <span className="text-lg">{cat.icon}</span>
+                    {t(cat.labelKey)}
+                  </button>
+                );
+              })}
+            </div>
+          </EditSection>
+
+          {/* Title */}
+          <EditSection icon="✏️" title={t("edt_prop_title_sec")}>
+            <div
+              className="flex items-center gap-2.5 bg-[#f9fafb] border-[1.5px] border-[#e5e7eb]
+                         rounded-xl px-3.5 py-3 transition-all"
+              onFocusCapture={(e) => onFocusTeal(e.currentTarget)}
+              onBlurCapture={(e)  => onBlurTeal(e.currentTarget)}
+            >
+              <span className="text-[#9ca3af] flex-shrink-0">🏠</span>
+              <input
+                type="text"
+                placeholder={t("edt_prop_title_ph")}
+                value={formData.title ?? ""}
+                onChange={(e) => updateForm("title", e.target.value)}
+                className="w-full outline-none bg-transparent text-sm text-[#111827]
+                           placeholder:text-[#9ca3af]"
+              />
+            </div>
+          </EditSection>
+
+          {/* Pricing */}
+          <EditSection icon="💰" title={t("edt_pricing")}>
+            <div className="flex flex-col gap-3.5">
+              <TogglePills<ListForEnum>
+                label={t("s1_listed_for")}
+                options={[
+                  { label: t("edt_for_rent"), value: ListForEnum.rent, icon: "🔑" },
+                  { label: t("edt_for_sale"), value: ListForEnum.sale, icon: "🏷️" },
+                ]}
+                value={(formData.listed_for ?? ListForEnum.rent) as ListForEnum}
+                onChange={(val) => updateForm("listed_for", val)}
+              />
+              <PriceInput
+                label={formData.listed_for === ListForEnum.rent ? t("edt_rent_price") : t("edt_sell_price")}
+                value={String(formData.price ?? "0")}
+                onChange={(val) => updateForm("price", val)}
+                currency={currency}
+                onCurrencyChange={setCurrency}
+              />
+              {formData.listed_for === ListForEnum.rent && (
+                <TogglePills<RenewalEnum>
+                  label="Tenancy Period"
+                  options={[
+                    { label: "Daily",   value: RenewalEnum.daily   },
+                    { label: "Weekly",  value: RenewalEnum.weekly  },
+                    { label: "Monthly", value: RenewalEnum.monthly },
+                    { label: "Yearly",  value: RenewalEnum.yearly  },
+                  ]}
+                  value={(formData.period ?? RenewalEnum.yearly) as RenewalEnum}
+                  onChange={(val) => updateForm("period", val)}
+                />
+              )}
+              {/* Negotiable toggle */}
+              <div className="flex items-center justify-between pt-3 border-t border-[#e5e7eb]">
+                <div>
+                  <p className="text-sm font-semibold text-[#111827]">
+                    {negotiable === NegotiableEnum.Negotiable ? t("edt_negotiable") : t("edt_fixed_price")}
+                  </p>
+                  <p className="text-xs text-[#9ca3af] mt-0.5">
+                    {negotiable === NegotiableEnum.Negotiable
+                      ? "Buyers can propose a different price"
+                      : "The listed price is final"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setNegotiable((p) =>
+                      p === NegotiableEnum.Negotiable
+                        ? NegotiableEnum.NonNegotiable
+                        : NegotiableEnum.Negotiable
+                    )
+                  }
+                  className="w-12 h-6 rounded-full relative transition-colors duration-200 flex-shrink-0"
+                  style={{ background: negotiable === NegotiableEnum.Negotiable ? "#1e5f74" : "#d1d5db" }}
+                >
+                  <span
+                    className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow
+                                 transition-all duration-200
+                                 ${negotiable === NegotiableEnum.Negotiable ? "right-1" : "left-1"}`}
+                  />
+                </button>
+              </div>
+            </div>
+          </EditSection>
+
+          {/* Duration */}
+          <EditSection icon="📅" title={t("edt_duration")}>
+            {isExpired && (
+              <div
+                className="flex items-center gap-2 px-3 py-2 rounded-xl mb-3"
+                style={{ background: "#fff7ed", border: "1px solid #fed7aa" }}
+              >
+                <span>⏰</span>
+                <p className="text-[11px] text-amber-700 font-semibold">
+                  {t("edt_duration_warn")}
+                </p>
+              </div>
+            )}
+            <Counter
+              label={t("s1_duration_label")}
+              value={formData.duration ?? 4}
+              min={1} max={52}
+              suffix={t("s1_duration_suffix")}
+              onIncrement={() => updateForm("duration", Math.min(52, (formData.duration ?? 4) + 1))}
+              onDecrement={() => updateForm("duration", Math.max(1,  (formData.duration ?? 4) - 1))}
+            />
+            <div className="flex justify-between mt-2">
+              {[1, 4, 12, 26, 52].map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => updateForm("duration", w)}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold border-[1.5px] transition-all"
+                  style={formData.duration === w
+                    ? { borderColor:"#1e5f74", background:"#e0f0f5", color:"#1e5f74" }
+                    : { borderColor:"#e5e7eb", background:"#f9fafb", color:"#6b7280" }}
+                >
+                  {w === 52 ? "1yr" : w === 26 ? "6mo" : w === 12 ? "3mo" : w === 4 ? "4wk" : "1wk"}
+                </button>
+              ))}
+            </div>
+          </EditSection>
+
+          {/* Status */}
+          <EditSection icon="📋" title={t("edt_status")}>
+            <TogglePills<PropertyStatusEnum>
+              options={Object.values(PropertyStatusEnum)
+                .filter((s) => s !== PropertyStatusEnum.expired)
+                .map((s) => ({
+                  label: s.charAt(0).toUpperCase() + s.slice(1),
+                  value: s,
+                  icon:  s === PropertyStatusEnum.available ? "✅"
+                       : s === PropertyStatusEnum.rented    ? "⏳"
+                       : "❌",
+                }))}
+              value={(formData.status ?? PropertyStatusEnum.available) as PropertyStatusEnum}
+              onChange={(val) => updateForm("status", val)}
+            />
+          </EditSection>
+
+          {/* Location */}
+          <EditSection icon="📍" title={t("edt_location")}>
+            <div
+              className="flex items-center gap-2.5 bg-[#f9fafb] border-[1.5px] border-[#e5e7eb]
+                         rounded-xl px-3.5 py-3 mb-3 transition-all"
+              onFocusCapture={(e) => onFocusTeal(e.currentTarget)}
+              onBlurCapture={(e)  => onBlurTeal(e.currentTarget)}
+            >
+              <span className="text-[#9ca3af] flex-shrink-0">🗺️</span>
+              <input
+                type="text"
+                placeholder={t("edt_location_ph")}
+                value={formData.address ?? ""}
+                onChange={(e) => updateForm("address", e.target.value)}
+                className="w-full outline-none bg-transparent text-sm text-[#111827]
+                           placeholder:text-[#9ca3af]"
+              />
+            </div>
+            <MapPreview
+              address={formData.address ?? ""}
+              coordinates={propCoordinates}
+              onChangeLocation={openLocationPicker}
+              hint={t("edt_map_hint")}
+            />
+
+            {/* Where the pin is: postcode + State / LGA in Nigeria, area + region elsewhere */}
+            <PostcodeField
+              coordinates={propCoordinates}
+              address={formData.address ?? ""}
+              value={postcodeInput}
+              onChange={setPostcodeInput}
+            />
+          </EditSection>
+
+          {/* Description */}
+          <EditSection icon="📝" title={t("edt_description")}>
+            <div
+              className="flex items-start gap-2.5 bg-[#f9fafb] border-[1.5px] border-[#e5e7eb]
+                         rounded-xl px-3.5 py-3 transition-all"
+              onFocusCapture={(e) => onFocusTeal(e.currentTarget)}
+              onBlurCapture={(e)  => onBlurTeal(e.currentTarget)}
+            >
+              <span className="text-[#9ca3af] pt-0.5 flex-shrink-0">📝</span>
+              <textarea
+                rows={4}
+                placeholder={t("edt_description_ph")}
+                value={formData.description ?? ""}
+                onChange={(e) => updateForm("description", e.target.value)}
+                className="w-full outline-none bg-transparent text-sm text-[#111827]
+                           placeholder:text-[#9ca3af] resize-none"
+              />
+            </div>
+          </EditSection>
+
+          {/* Features */}
+          <EditSection icon="🌿" title="Environment & Facilities">
+            <div className="flex flex-wrap gap-2 mb-3">
+              {DEFAULT_FEATURES.map((feature) => {
+                const selected = features.includes(feature);
+                return (
+                  <button
+                    key={feature}
+                    type="button"
+                    onClick={() => toggleFeature(feature)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full
+                               border-[1.5px] text-[11px] font-medium transition-all"
+                    style={selected
+                      ? { borderColor:"#1e5f74", background:"#e0f0f5", color:"#1e5f74", fontWeight:700 }
+                      : { borderColor:"#e5e7eb", background:"#f9fafb", color:"#4b5563" }}
+                    onMouseEnter={(e) => { if (!selected) (e.currentTarget as HTMLButtonElement).style.borderColor="#1e5f74"; }}
+                    onMouseLeave={(e) => { if (!selected) (e.currentTarget as HTMLButtonElement).style.borderColor="#e5e7eb"; }}
+                  >
+                    <span>{FEATURE_ICONS[feature]}</span>
+                    {feature}
+                  </button>
+                );
+              })}
+            </div>
+
+            {customFeatures.map((ft) => (
+              <div
+                key={ft}
+                className="flex items-center gap-2 mt-2 px-3 py-2.5 bg-[#fffbeb]
+                           border-[1.5px] border-dashed border-[#f0a500] rounded-xl transition-all"
+                onFocusCapture={(e) => { e.currentTarget.style.borderStyle="solid"; e.currentTarget.style.boxShadow="0 0 0 3px rgba(240,165,0,0.12)"; }}
+                onBlurCapture={(e)  => { e.currentTarget.style.borderStyle="dashed"; e.currentTarget.style.boxShadow="none"; }}
+              >
+                <span className="text-[#d97706] text-sm flex-shrink-0">✏️</span>
+                <input
+                  type="text"
+                  placeholder="Custom feature name…"
+                  value={ft.startsWith("__custom_") ? "" : ft}
+                  onChange={(e) => updateCustomFeature(ft, e.target.value)}
+                  className="flex-1 bg-transparent outline-none text-sm
+                             text-[#111827] placeholder:text-[#d97706]"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeCustomFeature(ft)}
+                  className="text-[#f59e0b] hover:text-red-500 transition-colors flex-shrink-0"
+                >
+                  <IoClose size={14} />
+                </button>
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={addCustomFeature}
+              className="w-full mt-3 flex items-center justify-center gap-2 py-2.5
+                         rounded-xl border-[1.5px] border-dashed text-[12px] font-semibold transition-all"
+              style={{ borderColor:"#f0a500", color:"#c88400", background:"#fffbeb" }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background="#fef3c7"; (e.currentTarget as HTMLButtonElement).style.borderStyle="solid"; }}
+              onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background="#fffbeb"; (e.currentTarget as HTMLButtonElement).style.borderStyle="dashed"; }}
+            >
+              <FaPlus size={10} /> Add Custom Feature
+            </button>
+          </EditSection>
+
+          {/* ── Photos via ImageManager ──────────────────────────────────── */}
+          {/*
+              Photos are fully decoupled from the Save Changes button.
+              ImageManager uploads each photo immediately and independently,
+              with compression applied before every upload.
+              No photo bytes ever travel through handleSave.
+          */}
+          {property._id && (
+            <EditSection icon="📸" title={t("edt_photos")}>
+              <div
+                className="flex items-start gap-2 px-3 py-2.5 rounded-xl mb-3"
+                style={{ background: "#e0f0f5", border: "1px solid rgba(30,95,116,0.12)" }}
+              >
+                <span className="text-sm flex-shrink-0">ℹ️</span>
+                <p className="text-[11px] text-[#1e5f74] font-medium leading-relaxed">
+                  {t("edt_photos_note")}
+                </p>
+              </div>
+              <ImageManager
+                propertyId={property._id}
+                images={property.images ?? []}
+              />
+            </EditSection>
+          )}
+
+          {/* ── Save Changes ─────────────────────────────────────────────── */}
+          {authUser ? (
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={handleSave}
+              className="w-full py-4 rounded-2xl text-white text-[15px] font-bold
+                         flex items-center justify-center gap-2.5 mt-2
+                         transition-all duration-200 active:scale-[0.98]
+                         disabled:opacity-60 disabled:cursor-not-allowed"
+              style={{
+                background: "linear-gradient(135deg,#143d4d,#1e5f74)",
+                boxShadow:  isSaving ? "none" : "0 4px 20px rgba(30,95,116,0.38)",
+                fontFamily: "'Raleway', sans-serif",
+              }}
+            >
+              {isSaving ? <><Spinner /> {t("edt_saving")}</> : t("edt_save")}
+            </button>
+          ) : (
+            <button
+              disabled
+              className="w-full py-4 rounded-2xl text-white text-[15px] font-bold
+                         flex items-center justify-center gap-2.5 mt-2
+                         opacity-60 cursor-not-allowed"
+              style={{ background: "#9ca3af", fontFamily: "'Raleway', sans-serif" }}
+            >
+              {t("edt_login_save")}
+            </button>
+          )}
+
+          {/* ── Danger zone ───────────────────────────────────────────────── */}
+          <div
+            className="rounded-2xl border border-red-100 p-4 text-center"
+            style={{ background: "#fff5f5" }}
+          >
+            <p className="text-[12px] text-red-400 mb-3">
+              {t("edt_danger_desc")}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowDeleteConfirm(true)}
+              className="text-[13px] font-bold text-red-500 px-5 py-2 rounded-xl
+                         border border-red-200 bg-white transition-all active:scale-95
+                         hover:bg-red-500 hover:text-white hover:border-red-500"
+            >
+              {t("edt_delete_btn")}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Location modal ────────────────────────────────────────────────── */}
+      <PropertyLocationModal
+        isOpen={openLocPicker}
+        onClose={() => {
+          handleSave(); 
+          setOpenLocPicker(false)
+        }}
+        userCoordinates={propCoordinates}
+        fallbackCoordinates={userCoordinates}
+        onLocationSelect={handleLocationSelect}
+      />
+
+      {/* ── Delete confirmation sheet ─────────────────────────────────────── */}
+      <ConfirmSheet
+        open={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDelete}
+        title={t("edt_delete_title")}
+        description={
+          <><strong className="text-[#111827]">{property.title}</strong> {t("edt_delete_desc")}</>
+        }
+        confirmLabel={t("edt_delete_confirm")}
+        confirmColor="#ef4444"
+        loading={isDeleting}
+        loadingLabel={t("edt_delete_loading")}
+      />
+    </>
+  );
+}

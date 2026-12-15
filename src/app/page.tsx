@@ -18,12 +18,14 @@ import Link from "next/link";
 import { FiNavigation } from "react-icons/fi";
 import type L from "leaflet";
 import { useLanguage } from "@/i18n/LanguageContext";
+import { useNativeDeepRouteFix } from "@/components/NativeAppShell";
 
 const Map = dynamic(() => import('@/components/Map'), { ssr: false });
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function HomePage() {
+  useNativeDeepRouteFix();
   const { authUser, isSigningInUser } = useContext(AppContext);
   const { t } = useLanguage();
 

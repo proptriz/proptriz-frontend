@@ -93,8 +93,8 @@ export async function registerNativePush(language?: string, silent = false): Pro
 }
 
 /**
- * Fires for a push that arrives while the app is open. Android doesn't show
- * those, so the caller refreshes the unread count instead.
+ * Fires for a push that arrives while the app is open, so the caller can refresh
+ * the unread count. The plugin shows it (presentationOptions in capacitor.config.ts).
  */
 export function listenForNativePush(onReceive: () => void): () => void {
   const handle = PushNotifications.addListener('pushNotificationReceived', () => onReceive());

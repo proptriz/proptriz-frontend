@@ -80,7 +80,10 @@ jobs:
           echo "NEXT_PUBLIC_NATIVE_PUSH=1" >> "$GITHUB_ENV"
 
       - name: Build web bundle and copy it into the Android project
-        run: npm run build:mobile && npx cap sync android
+        run: |
+          # The build downloads its fonts from Google, which fails now and then: try again.
+          for i in 1 2 3; do npm run build:mobile && break; [ $i = 3 ] && exit 1; sleep 20; done
+          npx cap sync android
 
       # A fixed debug key keeps the debug APK's SHA-1 stable, so it can be
       # registered for Google sign-in. Without it each run gets a new key.
@@ -185,7 +188,9 @@ jobs:
 
       - name: Build web bundle and copy it into the iOS project
         run: |
-          npm run build:mobile && npx cap sync ios
+          # The build downloads its fonts from Google, which fails now and then: try again.
+          for i in 1 2 3; do npm run build:mobile && break; [ $i = 3 ] && exit 1; sleep 20; done
+          npx cap sync ios
           # After the sync, which replaces this folder. AppDelegate.swift reads it from here.
           if [ -f "$RUNNER_TEMP/GoogleService-Info.plist" ]; then cp "$RUNNER_TEMP/GoogleService-Info.plist" ios/App/App/public/; fi
 

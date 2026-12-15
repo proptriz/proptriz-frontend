@@ -134,6 +134,9 @@ Then set `ANDROID_KEYSTORE_BASE64` (the file, base64-encoded),
 5. Run the workflow with the TestFlight box ticked. No certificate or profile to
    create: Apple keeps the certificate and Xcode fetches the profile.
 
+The Firebase iOS SDK stays on 12.x: 13.x clashes with the Google Sign-In version the
+social login plugin uses (`gtm-session-fetcher` 3.x).
+
 The app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`); iPads run it in iPhone mode.
 The data it collects is declared in `ios/App/App/PrivacyInfo.xcprivacy`; keep that and
 the App Privacy answers in App Store Connect the same.

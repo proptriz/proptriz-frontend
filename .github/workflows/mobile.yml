@@ -254,7 +254,7 @@ jobs:
           test -f "$APP/PrivacyInfo.xcprivacy"
           cp App/App.entitlements "$RUNNER_TEMP/release.entitlements"
           /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$RUNNER_TEMP/release.entitlements"
-          if [ -d "$APP/Frameworks" ]; then find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - {} ; ; fi
+          if [ -d "$APP/Frameworks" ]; then find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - {} + ; fi
           codesign --force --sign - --entitlements "$RUNNER_TEMP/release.entitlements" "$APP"
           codesign -d --entitlements - --xml "$APP" | plutil -p - | tee "$RUNNER_TEMP/entitlements.txt"
           grep -q aps-environment "$RUNNER_TEMP/entitlements.txt"

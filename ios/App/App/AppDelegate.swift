@@ -1,5 +1,7 @@
 import UIKit
 import Capacitor
+import FirebaseCore
+import FirebaseMessaging
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -7,8 +9,45 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        configureFirebase()
         return true
+    }
+
+    // MARK: - Push notifications
+
+    /// CI adds GoogleService-Info.plist to the bundled web folder (see MOBILE.md).
+    /// Without it push stays off; configuring Firebase with no file would crash.
+    private func configureFirebase() {
+        guard let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist", inDirectory: "public"),
+              let options = FirebaseOptions(contentsOfFile: path) else { return }
+        FirebaseApp.configure(options: options)
+    }
+
+    /// The server sends through Firebase, so the app needs the Firebase token, not Apple's.
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        guard FirebaseApp.app() != nil else {
+            reportPushFailure("Firebase is not configured in this build")
+            return
+        }
+        Messaging.messaging().apnsToken = deviceToken
+        Messaging.messaging().token { token, error in
+            DispatchQueue.main.async {
+                if let token = token {
+                    NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: token)
+                } else {
+                    self.reportPushFailure(error?.localizedDescription ?? "No Firebase token")
+                }
+            }
+        }
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
+    private func reportPushFailure(_ message: String) {
+        let error = NSError(domain: "com.proptriz.app.push", code: 0, userInfo: [NSLocalizedDescriptionKey: message])
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

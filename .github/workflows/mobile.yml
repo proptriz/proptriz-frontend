@@ -11,11 +11,16 @@ name: Proptriz Mobile
 #   NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID   empty hides Pi sign-in in the app
 #   GOOGLE_SERVICES_JSON          Android push: the google-services.json of the backend's Firebase
 #                                 project (app com.proptriz.app). Empty keeps push off in the app.
+#   GOOGLE_SERVICE_INFO_PLIST     iPhone push: the GoogleService-Info.plist of the same project.
+#   APPLE_TEAM_ID                 10-character Apple Developer team ID (TestFlight builds)
 #
 # Optional secret ANDROID_DEBUG_KEYSTORE_BASE64: a fixed debug key (password "android",
 # alias "androiddebugkey") so Google sign-in works in the debug APK.
 # Optional secrets for a signed Android release (.aab for Google Play):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#
+# Secrets for TestFlight (an App Store Connect API key with the Admin role):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_P8 (the .p8 file's text)
 
 on:
   push:
@@ -23,6 +28,11 @@ on:
   pull_request:
     branches: [dev, main]
   workflow_dispatch:
+    inputs:
+      testflight:
+        description: Upload the iPhone app to TestFlight
+        type: boolean
+        default: false
 
 concurrency:
   group: mobile-${{ github.ref }}
@@ -128,8 +138,27 @@ jobs:
 
   ios:
     name: 🍎 iOS
-    runs-on: macos-15
+    # Apple only accepts uploads built with the iOS 26 SDK (Xcode 26).
+    runs-on: macos-26
+    env:
+      # A re-run of the same run needs its own build number: TestFlight refuses repeats.
+      IOS_BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
     steps:
+      - name: Check the TestFlight settings
+        if: inputs.testflight
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          GOOGLE_SERVICE_INFO_PLIST: ${{ vars.GOOGLE_SERVICE_INFO_PLIST }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          missing=""
+          for name in APPLE_TEAM_ID GOOGLE_SERVICE_INFO_PLIST ASC_KEY_ID ASC_ISSUER_ID ASC_API_KEY_P8 NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then echo "::error::Not set yet (see MOBILE.md):$missing"; exit 1; fi
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -140,8 +169,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Written before the web build: NEXT_PUBLIC_NATIVE_PUSH is baked into the bundle.
+      - name: Firebase config for push notifications
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ vars.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then echo "No GOOGLE_SERVICE_INFO_PLIST: push stays off in this build."; exit 0; fi
+          PLIST="$RUNNER_TEMP/GoogleService-Info.plist"
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > "$PLIST"
+          plutil -lint "$PLIST"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' "$PLIST")
+          echo "Firebase project: $(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' "$PLIST")"
+          if [ "$BUNDLE" != "com.proptriz.app" ]; then echo "::error::GoogleService-Info.plist is for $BUNDLE, not com.proptriz.app"; exit 1; fi
+          echo "NEXT_PUBLIC_NATIVE_PUSH=1" >> "$GITHUB_ENV"
+
       - name: Build web bundle and copy it into the iOS project
-        run: npm run build:mobile && npx cap sync ios
+        run: |
+          npm run build:mobile && npx cap sync ios
+          # After the sync, which replaces this folder. AppDelegate.swift reads it from here.
+          if [ -f "$RUNNER_TEMP/GoogleService-Info.plist" ]; then cp "$RUNNER_TEMP/GoogleService-Info.plist" ios/App/App/public/; fi
 
       - name: Google Sign-In URL scheme (reversed iOS client ID)
         id: gscheme
@@ -154,8 +200,7 @@ jobs:
             echo "scheme=com.googleusercontent.apps.not-configured" >> "$GITHUB_OUTPUT"
           fi
 
-      # Unsigned simulator build: proves the project compiles. A signed build
-      # for TestFlight needs the Apple Developer account (see MOBILE.md).
+      # Unsigned simulator build, for trying the app on a Mac.
       - name: Build for the iOS simulator
         working-directory: ios/App
         run: |
@@ -169,7 +214,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             GOOGLE_IOS_URL_SCHEME="${{ steps.gscheme.outputs.scheme }}" \
             MARKETING_VERSION="$APP_VERSION_NAME" \
-            CURRENT_PROJECT_VERSION="$ANDROID_VERSION_CODE" \
+            CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
             build
 
       - name: Package simulator app
@@ -179,3 +224,78 @@ jobs:
         with:
           name: proptriz-ios-simulator-${{ env.APP_VERSION_NAME }}
           path: Proptriz-simulator.zip
+
+      # The release build for real iPhones. Made on every run so a problem shows up
+      # before launch day. It is signed "ad hoc" only to carry the entitlements
+      # (push, Sign in with Apple); the TestFlight steps replace that signature.
+      - name: Archive the release build
+        working-directory: ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            -archivePath "$RUNNER_TEMP/Proptriz.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            GOOGLE_IOS_URL_SCHEME="${{ steps.gscheme.outputs.scheme }}" \
+            MARKETING_VERSION="$APP_VERSION_NAME" \
+            CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
+            archive
+          APP="$RUNNER_TEMP/Proptriz.xcarchive/Products/Applications/App.app"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          cp App/App.entitlements "$RUNNER_TEMP/release.entitlements"
+          /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$RUNNER_TEMP/release.entitlements"
+          if [ -d "$APP/Frameworks" ]; then find "$APP/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -exec codesign --force --sign - {} ; ; fi
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/release.entitlements" "$APP"
+          codesign -d --entitlements - --xml "$APP" | plutil -p - | tee "$RUNNER_TEMP/entitlements.txt"
+          grep -q aps-environment "$RUNNER_TEMP/entitlements.txt"
+
+      # Apple keeps the certificate ("cloud signing") and the API key fetches the
+      # profile, so there is no certificate or profile to store or renew here.
+      - name: Sign for the App Store
+        if: inputs.testflight
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY=~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          printf '%s\n' "$ASC_API_KEY_P8" | tr -d '\r' > "$KEY" && chmod 600 "$KEY"
+          OPTIONS="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$OPTIONS"
+          plutil -insert method -string app-store-connect "$OPTIONS"
+          plutil -insert destination -string export "$OPTIONS"
+          plutil -insert signingStyle -string automatic "$OPTIONS"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$OPTIONS"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$OPTIONS"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Proptriz.xcarchive" \
+            -exportOptionsPlist "$OPTIONS" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          mv "$RUNNER_TEMP"/export/*.ipa "$RUNNER_TEMP/Proptriz.ipa"
+          # Push and Apple sign-in fail silently without these, so stop here if they got lost.
+          unzip -q "$RUNNER_TEMP/Proptriz.ipa" -d "$RUNNER_TEMP/ipa"
+          codesign -d --entitlements - --xml "$RUNNER_TEMP"/ipa/Payload/*.app | plutil -p - | tee "$RUNNER_TEMP/signed.txt"
+          grep -q '"aps-environment" => "production"' "$RUNNER_TEMP/signed.txt"
+          grep -q 'com.apple.developer.applesignin' "$RUNNER_TEMP/signed.txt"
+
+      - name: Upload to TestFlight
+        if: inputs.testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcrun altool --upload-app -f "$RUNNER_TEMP/Proptriz.ipa" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo "Uploaded $APP_VERSION_NAME ($IOS_BUILD_NUMBER) to TestFlight. Apple takes a few minutes to process it." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the API key
+        if: always() && inputs.testflight
+        run: rm -rf ~/.appstoreconnect

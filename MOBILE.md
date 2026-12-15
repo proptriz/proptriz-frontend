@@ -16,7 +16,7 @@ after the first store release).
 | Apple sign-in | – | native, iOS only |
 | Pi sign-in | `Pi.authenticate` in Pi Browser | Pi Sign-in (OAuth) in the system browser |
 | Payments | Pi payments | hidden (`paymentsAvailable` in `src/config/payment.ts`) |
-| Push | Firebase web push | not yet (needs native push) |
+| Push | Firebase web push | native, through Firebase (Android and iPhone) |
 
 - `NEXT_PUBLIC_APP_TARGET=mobile` switches the build: `next.config.mjs` uses
   `output: "export"` and leaves out web-only files named `*.web.tsx` / `*.web.ts`
@@ -34,8 +34,8 @@ PRs into `dev`/`main`, and by hand (Actions → Proptriz Mobile → Run workflow
 
 - **Android:** debug APK every run. Signed release `.aab` (for Google Play) when
   the keystore secrets are set.
-- **iOS:** unsigned simulator build to prove the project compiles. A signed
-  TestFlight / App Store build needs the Apple Developer account (next step).
+- **iOS:** simulator build plus an unsigned release archive every run. Tick
+  **Upload the iPhone app to TestFlight** when running by hand to sign and upload it.
 
 Download the builds from the run's **Artifacts**. The debug APK installs on any
 Android phone (allow "install unknown apps").
@@ -49,6 +49,9 @@ Android phone (allow "install unknown apps").
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google **web** client ID (Android uses it too) |
 | `NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google **iOS** client ID |
 | `NEXT_PUBLIC_PI_SIGNIN_CLIENT_ID` | Pi Sign-in client ID (empty hides Pi sign-in in the app) |
+| `GOOGLE_SERVICES_JSON` | Android push: contents of `google-services.json` |
+| `GOOGLE_SERVICE_INFO_PLIST` | iPhone push: contents of `GoogleService-Info.plist` |
+| `APPLE_TEAM_ID` | Apple Developer team ID (10 characters) |
 
 ### Secret for Google sign-in in the debug APK
 
@@ -101,7 +104,7 @@ Then set `ANDROID_KEYSTORE_BASE64` (the file, base64-encoded),
 - To check: a Pi account that signs in on the web and in the app should be the
   same Proptriz user (same Pi `uid`).
 
-### Firebase (push notifications on Android)
+### Firebase (push notifications)
 - Use the Firebase project the backend sends from (`FIREBASE_PROJECT_ID`; the
   site's `NEXT_PUBLIC_FIREBASE_PROJECT_ID`). A token from another project can't
   be sent to.
@@ -110,15 +113,30 @@ Then set `ANDROID_KEYSTORE_BASE64` (the file, base64-encoded),
   repository variable `GOOGLE_SERVICES_JSON`. CI writes it to
   `android/app/google-services.json` (git-ignored) and builds with
   `NEXT_PUBLIC_NATIVE_PUSH=1`; without it the app keeps push off.
-- The app registers its token with `platform: "android"`. The backend adds an
+- The Android app registers its token with `platform: "android"`. The backend adds an
   `android.notification` block (channel `proptriz_alerts`) to every message so
   Android shows alerts while the app is closed; browsers ignore that block.
-- iOS push needs an APNs key from an Apple Developer account (not done yet).
+- **iPhone:** Add app → Apple, bundle ID `com.proptriz.app`. Paste the contents of
+  `GoogleService-Info.plist` into the variable `GOOGLE_SERVICE_INFO_PLIST`.
+  Then Project settings → Cloud Messaging → upload the APNs key (below).
+  Push can only be tested on a real iPhone, not the simulator.
 
 ### Apple (needs an Apple Developer account, $99/year)
-- Register the App ID `com.proptriz.app` with **Sign in with Apple** enabled.
-- For TestFlight builds from CI: an App Store Connect API key, a distribution
-  certificate and a provisioning profile, stored as secrets (to be added to the workflow).
+1. developer.apple.com → Identifiers → register App ID `com.proptriz.app` with
+   **Sign in with Apple** and **Push Notifications** on.
+2. Keys → new key with **Apple Push Notifications service (APNs)** (Sandbox &
+   Production). Download the `.p8` (only once), and upload it to Firebase with its
+   Key ID and the Team ID.
+3. App Store Connect → Apps → new iOS app with that bundle ID.
+4. App Store Connect → Users and Access → Integrations → App Store Connect API →
+   new **team** key with the **Admin** role (needed for cloud signing). Store it as the
+   secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_API_KEY_P8` (the `.p8` file's text).
+5. Run the workflow with the TestFlight box ticked. No certificate or profile to
+   create: Apple keeps the certificate and Xcode fetches the profile.
+
+The app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`); iPads run it in iPhone mode.
+The data it collects is declared in `ios/App/App/PrivacyInfo.xcprivacy`; keep that and
+the App Privacy answers in App Store Connect the same.
 
 ### Google Play ($25 one-time)
 - Create the app `com.proptriz.app`, upload the first signed `.aab` by hand, then

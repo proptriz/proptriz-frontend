@@ -1,13 +1,14 @@
-// Push notifications in the Android app, through Firebase Cloud Messaging.
+// Push notifications in the Android and iPhone apps, through Firebase Cloud Messaging.
 //
 // The website uses web push (a service worker), which an app WebView can't run.
 // In the app, @capacitor/push-notifications gets an FCM token for the device and
 // the server sends to it like any other token. The server adds an Android
-// notification block to every message, so Android shows it while the app is closed.
+// and an Apple notification block to every message, so the phone shows it while the
+// app is closed. On iOS, AppDelegate.swift swaps Apple's token for Firebase's.
 //
-// Needs android/app/google-services.json from the backend's Firebase project; CI
-// writes it and sets NEXT_PUBLIC_NATIVE_PUSH=1. Without it, push stays off rather
-// than crashing the app (Firebase isn't initialised without that file).
+// Needs the app's config file from the backend's Firebase project (google-services.json
+// or GoogleService-Info.plist); CI writes it and sets NEXT_PUBLIC_NATIVE_PUSH=1. Without
+// it, push stays off rather than crashing the app.
 
 import { PushNotifications } from '@capacitor/push-notifications';
 import { isNativeApp, nativePlatform } from '@/lib/platform';
@@ -21,9 +22,9 @@ const REGISTER_TIMEOUT_MS = 20_000;
 
 export type NativePushPermission = 'granted' | 'denied' | 'default';
 
-/** True in an Android app build that was given the Firebase config. iOS comes later (needs an APNs key). */
+/** True in an app build that was given its Firebase config. */
 export const isNativePushAvailable = (): boolean =>
-  isNativeApp() && nativePlatform() === 'android' && process.env.NEXT_PUBLIC_NATIVE_PUSH === '1';
+  isNativeApp() && process.env.NEXT_PUBLIC_NATIVE_PUSH === '1';
 
 export async function nativePushPermission(): Promise<NativePushPermission> {
   const { receive } = await PushNotifications.checkPermissions();
@@ -34,6 +35,7 @@ export async function nativePushPermission(): Promise<NativePushPermission> {
 
 let channelReady: Promise<void> | null = null;
 function ensureChannel(): Promise<void> {
+  if (nativePlatform() !== 'android') return Promise.resolve(); // channels are Android only
   channelReady ??= PushNotifications.createChannel({
     id: ANDROID_CHANNEL_ID,
     name: 'Alerts',
@@ -83,7 +85,7 @@ export async function registerNativePush(language?: string, silent = false): Pro
     await PushNotifications.register();
     const value = await token;
 
-    await notificationsApi.saveTokenToServer(value, language, 'android');
+    await notificationsApi.saveTokenToServer(value, language, nativePlatform());
     logger.info('[Push] Native registration ✓');
     return { token: value };
   } catch (err) {

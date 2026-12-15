@@ -236,7 +236,9 @@ jobs:
       - name: Archive the release build
         working-directory: ios/App
         run: |
-          xcodebuild \
+          # Show what failed on the run page.
+          trap 'echo "::error::Failed: $BASH_COMMAND"; grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -8 | sed "s/^/::error::/" || true; tail -30 "$RUNNER_TEMP/xcodebuild.log"' ERR
+          xcodebuild -quiet \
             -project App.xcodeproj \
             -scheme App \
             -configuration Release \
@@ -247,7 +249,7 @@ jobs:
             GOOGLE_IOS_URL_SCHEME="${{ steps.gscheme.outputs.scheme }}" \
             MARKETING_VERSION="$APP_VERSION_NAME" \
             CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
-            archive
+            archive > "$RUNNER_TEMP/xcodebuild.log" 2>&1
           APP="$RUNNER_TEMP/Proptriz.xcarchive/Products/Applications/App.app"
           test -f "$APP/PrivacyInfo.xcprivacy"
           cp App/App.entitlements "$RUNNER_TEMP/release.entitlements"

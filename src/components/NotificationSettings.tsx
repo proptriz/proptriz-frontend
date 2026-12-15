@@ -254,25 +254,22 @@ export function NotificationSettingsPage() {
     return () => { live = false; };
   }, []);
 
-  // Show push as on once this device's permission is confirmed (it can arrive after the settings).
+  // Push counts as on only if this device has permission AND the server has it switched on.
+  // Uses pushPerm, not the browser's Notification API, which the app doesn't have.
   useEffect(() => {
-    if (pushPerm === 'granted' && settings?.pushEnabled) {
-      setChannels((c) => (c.push ? c : { ...c, push: true }));
-    }
-  }, [pushPerm, settings?.pushEnabled]);
+    if (!settings) return;
+    const pushOn = pushPerm === 'granted' && !!settings.pushEnabled;
+    setChannels((c) => ({ ...c, push: pushOn }));
+  }, [pushPerm, settings]);
 
   // Seed the form from the shared settings instead of fetching again.
   // Re-runs (idempotently) whenever `settings` is updated elsewhere, e.g. after save.
   useEffect(() => {
     if (!settings) return;
-    // Push counts as on only if this browser has permission AND the server has it switched on.
-    const env = getEnvironmentInfo();
-    const pushOn = env.support === 'supported' && env.notificationPermission === 'granted' && !!settings.pushEnabled;
     setChannels((c) => ({
       ...c,
       email:    !!settings.emailEnabled,
       whatsapp: !!settings.whatsappEnabled,
-      push:     pushOn,
     }));
     setEmail(settings.email || '');
     setWhatsapp(settings.whatsappNumber || '');
